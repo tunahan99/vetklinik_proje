@@ -1,12 +1,5 @@
 # VetKlinik – Veteriner Kliniği Randevu ve Hasta Takip Sistemi
 
-- **Öğrenci Numarası:** _ÖĞRENCİ_NUMARASI_
-- **Ad Soyad:** _AD SOYAD_
-- **Ders Grubu:** _DERS GRUBU_
-- **GitHub:** _https://github.com/KULLANICI_ADI/VetKlinik_
-
----
-
 ## Proje Hakkında
 
 VetKlinik, Sakarya Üniversitesi Web Programlama dersi (2026-2027 Güz) kapsamında ASP.NET Core MVC ile geliştirilen bir veteriner kliniği randevu ve hasta takip sistemidir.
