@@ -31,6 +31,83 @@ Sistemde:
 | Veteriner | Kendi randevularını onaylama/reddetme, muayene notu girme |
 | Üye | Evcil hayvan kaydı, aşı takibi, randevu alma |
 
+## Veritabanı Modeli
+
+```mermaid
+erDiagram
+    ApplicationUser ||--o{ EvcilHayvan : "sahibidir"
+    ApplicationUser |o--o| Veteriner : "hesabı"
+    Klinik ||--o{ Hizmet : "sunar"
+    Klinik ||--o{ Veteriner : "çalıştırır"
+    Veteriner }o--o{ Uzmanlik : "VeterinerUzmanliklari"
+    Veteriner }o--o{ Hizmet : "VeterinerHizmetleri"
+    Veteriner ||--o{ VeterinerMusaitlik : "müsaitlik"
+    EvcilHayvan ||--o{ AsiKaydi : "aşı kayıtları"
+    EvcilHayvan ||--o{ Randevu : ""
+    Veteriner ||--o{ Randevu : ""
+    Hizmet ||--o{ Randevu : ""
+
+    Klinik {
+        int Id
+        string Ad
+        string Adres
+        TimeOnly AcilisSaati
+        TimeOnly KapanisSaati
+    }
+    Hizmet {
+        int Id
+        string Ad
+        int SureDakika
+        decimal Ucret
+        int KlinikId
+    }
+    Veteriner {
+        int Id
+        string Ad
+        string Soyad
+        int KlinikId
+        string KullaniciId
+    }
+    VeterinerMusaitlik {
+        int Id
+        int VeterinerId
+        DayOfWeek Gun
+        TimeOnly BaslangicSaati
+        TimeOnly BitisSaati
+    }
+    EvcilHayvan {
+        int Id
+        string Ad
+        HayvanTuru Tur
+        string Irk
+        DateOnly DogumTarihi
+        decimal Kilo
+        string SahipId
+    }
+    AsiKaydi {
+        int Id
+        int EvcilHayvanId
+        string AsiAdi
+        DateOnly YapilmaTarihi
+        DateOnly SonrakiDozTarihi
+    }
+    Randevu {
+        int Id
+        int EvcilHayvanId
+        int VeterinerId
+        int HizmetId
+        DateTime BaslangicZamani
+        DateTime BitisZamani
+        decimal Ucret
+        RandevuDurumu Durum
+        string MuayeneNotu
+    }
+```
+
+- **Randevu durumu:** Bekliyor → Onaylandı / Reddedildi → Tamamlandı (veya İptal Edildi)
+- Randevuda hizmetin o anki **süre ve ücreti** saklanır; hizmet fiyatı sonradan değişse de geçmiş kayıtlar bozulmaz.
+- Geçmiş randevusu olan hekim veya hizmet silinemez (`Restrict`); evcil hayvan silinirse aşı kayıtları da silinir (`Cascade`).
+
 ## Proje Yapısı
 
 ```
