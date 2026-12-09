@@ -31,6 +31,13 @@ Sistemde:
 | Veteriner | Kendi randevularını onaylama/reddetme, muayene notu girme |
 | Üye | Evcil hayvan kaydı, aşı takibi, randevu alma |
 
+Uygulama ilk çalıştığında roller ve aşağıdaki hesaplar otomatik oluşturulur. Siteden üye olan herkes **Üye** rolüne eklenir.
+
+| Rol | E-posta | Şifre |
+|-----|---------|-------|
+| Admin | ogrencinumarasi@sakarya.edu.tr | sau |
+| Veteriner | veteriner@vetklinik.com | vet123 |
+
 ## Veritabanı Modeli
 
 ```mermaid
@@ -122,9 +129,7 @@ Gereksinim: [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
 
 ```bash
 cd src/VetKlinik.Web
-dotnet tool install --global dotnet-ef   # yüklü değilse
-dotnet ef database update
 dotnet run
 ```
 
-Veritabanı (SQLite) proje klasöründe `vetklinik.db` olarak oluşturulur ve depoya eklenmez.
+Veritabanı (SQLite) ilk çalıştırmada migration'lar uygulanarak proje klasöründe `vetklinik.db` olarak oluşturulur ve depoya eklenmez.

@@ -1,0 +1,11 @@
+@page
+@model AccessDeniedModel
+@{
+    ViewData["Title"] = "Erişim Engellendi";
+}
+
+<div class="text-center py-5">
+    <h1 class="display-6 text-danger">@ViewData["Title"]</h1>
+    <p class="lead">Bu sayfayı görüntüleme yetkiniz bulunmuyor.</p>
+    <a class="btn btn-outline-success" asp-area="" asp-controller="Home" asp-action="Index">Ana sayfaya dön</a>
+</div>

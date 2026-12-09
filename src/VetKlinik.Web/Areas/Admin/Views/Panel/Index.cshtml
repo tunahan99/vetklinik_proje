@@ -1,0 +1,27 @@
+@{
+    ViewData["Title"] = "Admin Paneli";
+    var kartlar = new (string Baslik, object? Deger, string Renk)[]
+    {
+        ("Klinik", ViewBag.KlinikSayisi, "primary"),
+        ("Hizmet", ViewBag.HizmetSayisi, "success"),
+        ("Veteriner Hekim", ViewBag.VeterinerSayisi, "info"),
+        ("Evcil Hayvan", ViewBag.EvcilHayvanSayisi, "secondary"),
+        ("Onay Bekleyen Randevu", ViewBag.BekleyenRandevuSayisi, "warning")
+    };
+}
+
+<h1 class="h3 mb-4">@ViewData["Title"]</h1>
+
+<div class="row g-3">
+    @foreach (var kart in kartlar)
+    {
+        <div class="col-6 col-md-4 col-xl">
+            <div class="card border-@kart.Renk h-100">
+                <div class="card-body text-center">
+                    <div class="display-6 fw-bold text-@kart.Renk">@kart.Deger</div>
+                    <div class="text-muted">@kart.Baslik</div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
