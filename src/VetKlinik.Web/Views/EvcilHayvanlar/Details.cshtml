@@ -1,0 +1,130 @@
+@model AsiTakvimi
+@{
+    var h = Model.Hayvan;
+    ViewData["Title"] = h.Ad;
+    var kapsam = User.Kapsam();
+    var duzenleyebilir = kapsam.Yonetici || h.SahipId == kapsam.KullaniciId;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">@h.Ad</h1>
+    <div>
+        @if (duzenleyebilir)
+        {
+            <a asp-action="Edit" asp-route-id="@h.Id" class="btn btn-outline-primary">Düzenle</a>
+            <a asp-action="Delete" asp-route-id="@h.Id" class="btn btn-outline-danger">Sil</a>
+        }
+        <a asp-action="Index" class="btn btn-outline-secondary">Listeye Dön</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card">
+            @if (!string.IsNullOrEmpty(h.FotografYolu))
+            {
+                <img src="@h.FotografYolu" alt="@h.Ad" class="card-img-top hayvan-foto-buyuk" />
+            }
+            else
+            {
+                <partial name="_Foto" model="h" />
+            }
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-5">Türü</dt>
+                    <dd class="col-7">@EnumMetinleri.Goster(h.Tur)</dd>
+                    <dt class="col-5">Irkı</dt>
+                    <dd class="col-7">@(h.Irk ?? "-")</dd>
+                    <dt class="col-5">Doğum Tarihi</dt>
+                    <dd class="col-7">@h.DogumTarihi.ToString("dd.MM.yyyy")</dd>
+                    <dt class="col-5">Yaşı</dt>
+                    <dd class="col-7">@YasHesaplayici.Metin(h.DogumTarihi)</dd>
+                    <dt class="col-5">Kilo</dt>
+                    <dd class="col-7">@h.Kilo.ToString("0.##") kg</dd>
+                    @if (!duzenleyebilir || kapsam.Yonetici)
+                    {
+                        <dt class="col-5">Sahibi</dt>
+                        <dd class="col-7 mb-0">@h.Sahip?.AdSoyad</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header fw-semibold">Aşı Takvimi (Sonraki Dozlar)</div>
+            <div class="card-body">
+                @if (Model.SonrakiDozlar.Count == 0)
+                {
+                    <p class="text-muted mb-0">Planlanmış bir sonraki doz bulunmuyor.</p>
+                }
+                else
+                {
+                    <ul class="list-group list-group-flush">
+                        @foreach (var satir in Model.SonrakiDozlar)
+                        {
+                            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                <div>
+                                    <span class="fw-semibold">@satir.Kayit.AsiAdi</span>
+                                    <span class="text-muted small">— @satir.Kayit.SonrakiDozTarihi!.Value.ToString("dd MMMM yyyy")</span>
+                                </div>
+                                <span class="badge text-bg-@AsiDurumlari.Renk(satir.Durum)">
+                                    @AsiDurumlari.Metin(satir.Durum)
+                                    @(satir.KalanGun switch
+                                    {
+                                        < 0 => $"({-satir.KalanGun} gün önce)",
+                                        0 => "(bugün)",
+                                        _ => $"({satir.KalanGun} gün kaldı)"
+                                    })
+                                </span>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span class="fw-semibold">Aşı Geçmişi</span>
+                <a asp-controller="AsiKayitlari" asp-action="Create" asp-route-hayvanId="@h.Id" class="btn btn-sm btn-success">+ Aşı Kaydı Ekle</a>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Aşı</th>
+                            <th>Yapıldığı Tarih</th>
+                            <th>Sonraki Doz</th>
+                            <th>Not</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var a in Model.Gecmis)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@a.AsiAdi</td>
+                                <td>@a.YapilmaTarihi.ToString("dd.MM.yyyy")</td>
+                                <td>@(a.SonrakiDozTarihi?.ToString("dd.MM.yyyy") ?? "-")</td>
+                                <td class="small text-muted">@a.Notlar</td>
+                                <td class="text-end text-nowrap">
+                                    <a asp-controller="AsiKayitlari" asp-action="Edit" asp-route-id="@a.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                                    <form asp-controller="AsiKayitlari" asp-action="Delete" asp-route-id="@a.Id" method="post" class="d-inline"
+                                          onsubmit="return confirm('Bu aşı kaydı silinsin mi?');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                        @if (Model.Gecmis.Count == 0)
+                        {
+                            <tr><td colspan="5" class="text-center text-muted py-3">Henüz aşı kaydı yok.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

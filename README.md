@@ -119,9 +119,20 @@ erDiagram
 
 ```
 VetKlinik.slnx
-src/
-  VetKlinik.Web/        ASP.NET Core MVC uygulaması
+src/VetKlinik.Web/
+  Areas/Admin/          Admin paneli (Klinik, Hizmet, Veteriner yönetimi)
+  Areas/Identity/       Türkçe kayıt / giriş sayfaları
+  Controllers/          Üye tarafı (Evcil Hayvan, Aşı Kaydı)
+  Data/                 DbContext, migration'lar, başlangıç verisi
+  Models/               Entity sınıfları ve enum'lar
+  Services/             İş kuralları (MVC, REST API ve MCP ortak kullanır)
+  ViewModels/           Form modelleri
+  Views/                Razor görünümleri
 ```
+
+### Yetkilendirme
+
+Yetki kontrolü servis katmanında yapılır (`Services/EvcilHayvanServisi.cs`). Üye yalnızca kendi hayvanlarını, veteriner yalnızca kendisinden randevu alınmış hayvanları, admin ise tüm kayıtları görebilir. Adres çubuğunda id değiştirilerek başka bir üyenin kaydı istendiğinde **404 Bulunamadı** döner.
 
 ## Çalıştırma
 

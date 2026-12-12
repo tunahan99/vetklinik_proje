@@ -1,0 +1,10 @@
+@model EvcilHayvan
+@* Fotoğraf varsa resmi, yoksa hayvanın adının baş harfini gösterir *@
+@if (!string.IsNullOrEmpty(Model.FotografYolu))
+{
+    <img src="@Model.FotografYolu" alt="@Model.Ad" class="card-img-top hayvan-foto" />
+}
+else
+{
+    <div class="card-img-top hayvan-foto-yok d-flex align-items-center justify-content-center">@Model.Ad[..1].ToUpper()</div>
+}

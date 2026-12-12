@@ -26,6 +26,12 @@
                         <li class="nav-item">
                             <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Privacy">Gizlilik</a>
                         </li>
+                        @if (User.IsInRole(VetKlinik.Web.Models.Roller.Uye))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="EvcilHayvanlar" asp-action="Index">Evcil Hayvanlarım</a>
+                            </li>
+                        }
                         @if (User.IsInRole(VetKlinik.Web.Models.Roller.Admin))
                         {
                             <li class="nav-item dropdown">
@@ -36,6 +42,7 @@
                                     <li><a class="dropdown-item" asp-area="Admin" asp-controller="Klinikler" asp-action="Index">Klinikler</a></li>
                                     <li><a class="dropdown-item" asp-area="Admin" asp-controller="Hizmetler" asp-action="Index">Hizmetler</a></li>
                                     <li><a class="dropdown-item" asp-area="Admin" asp-controller="Veterinerler" asp-action="Index">Veteriner Hekimler</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="EvcilHayvanlar" asp-action="Index">Evcil Hayvanlar</a></li>
                                 </ul>
                             </li>
                         }

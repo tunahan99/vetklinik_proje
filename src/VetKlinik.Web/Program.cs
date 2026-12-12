@@ -7,6 +7,7 @@ using Microsoft.Extensions.WebEncoders;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Web.Data;
 using VetKlinik.Web.Models;
+using VetKlinik.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,6 +16,10 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlite(connectionString));
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
+
+// Servis katmanı: iş kuralları burada; MVC, REST API ve MCP aynı servisleri kullanır.
+builder.Services.AddScoped<IEvcilHayvanServisi, EvcilHayvanServisi>();
+builder.Services.AddScoped<IFotografServisi, FotografServisi>();
 
 builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
     {

@@ -29,6 +29,13 @@ public class AsiKaydi : IValidatableObject
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
+        if (YapilmaTarihi > DateOnly.FromDateTime(DateTime.Today))
+        {
+            yield return new ValidationResult(
+                "Aşının yapıldığı tarih gelecekte olamaz.",
+                new[] { nameof(YapilmaTarihi) });
+        }
+
         if (SonrakiDozTarihi.HasValue && SonrakiDozTarihi.Value <= YapilmaTarihi)
         {
             yield return new ValidationResult(

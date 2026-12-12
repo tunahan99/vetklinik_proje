@@ -1,0 +1,85 @@
+@model List<EvcilHayvan>
+@{
+    var kapsam = User.Kapsam();
+    ViewData["Title"] = kapsam.Yonetici ? "Evcil Hayvanlar" : "Evcil Hayvanlarım";
+    var bugun = DateOnly.FromDateTime(DateTime.Today);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">@ViewData["Title"]</h1>
+    @if (User.IsInRole(Roller.Uye))
+    {
+        <a asp-action="Create" class="btn btn-success">+ Yeni Evcil Hayvan</a>
+    }
+</div>
+
+<form method="get" class="row g-2 mb-4">
+    <div class="col-sm-5 col-md-4">
+        <input type="search" name="arama" value="@ViewBag.Arama" class="form-control" placeholder="Ad veya ırk ara..." />
+    </div>
+    <div class="col-sm-4 col-md-3">
+        <select name="tur" class="form-select" asp-items="EnumMetinleri.SecimListesi<HayvanTuru>((HayvanTuru?)ViewBag.Tur)">
+            <option value="">Tüm türler</option>
+        </select>
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-success">Filtrele</button>
+        @if (ViewBag.Arama is not null || ViewBag.Tur is not null)
+        {
+            <a asp-action="Index" class="btn btn-link">Temizle</a>
+        }
+    </div>
+</form>
+
+@if (Model.Count == 0)
+{
+    <div class="text-center text-muted py-5">
+        <p class="lead">Kayıtlı evcil hayvan bulunamadı.</p>
+        @if (User.IsInRole(Roller.Uye))
+        {
+            <a asp-action="Create" class="btn btn-success">İlk evcil hayvanınızı ekleyin</a>
+        }
+    </div>
+}
+
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-4 g-4">
+    @foreach (var h in Model)
+    {
+        // Her aşı türünün en son dozuna bakarak geciken / yaklaşan aşı sayısı
+        var sonDozlar = h.AsiKayitlari
+            .GroupBy(a => a.AsiAdi.Trim().ToLower())
+            .Select(g => g.OrderByDescending(a => a.YapilmaTarihi).First())
+            .Select(a => AsiDurumlari.Hesapla(a.SonrakiDozTarihi, bugun))
+            .ToList();
+        var geciken = sonDozlar.Count(d => d == AsiDurumu.Gecikti);
+        var yaklasan = sonDozlar.Count(d => d == AsiDurumu.Yaklasiyor);
+
+        <div class="col">
+            <div class="card h-100 shadow-sm">
+                <partial name="_Foto" model="h" />
+                <div class="card-body">
+                    <h2 class="h5 card-title mb-1">@h.Ad</h2>
+                    <p class="card-text text-muted small mb-2">
+                        @EnumMetinleri.Goster(h.Tur)@(string.IsNullOrEmpty(h.Irk) ? "" : $" · {h.Irk}")
+                        · @YasHesaplayici.Metin(h.DogumTarihi) · @h.Kilo.ToString("0.##") kg
+                    </p>
+                    @if (kapsam.Yonetici)
+                    {
+                        <p class="small mb-2">Sahibi: @h.Sahip?.AdSoyad</p>
+                    }
+                    @if (geciken > 0)
+                    {
+                        <span class="badge text-bg-danger">@geciken gecikmiş aşı</span>
+                    }
+                    @if (yaklasan > 0)
+                    {
+                        <span class="badge text-bg-warning">@yaklasan yaklaşan aşı</span>
+                    }
+                </div>
+                <div class="card-footer bg-transparent border-top-0">
+                    <a asp-action="Details" asp-route-id="@h.Id" class="stretched-link small">Detay ve aşı takvimi →</a>
+                </div>
+            </div>
+        </div>
+    }
+</div>
