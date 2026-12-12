@@ -1,0 +1,37 @@
+@model Veteriner
+@{
+    ViewData["Title"] = "Veteriner Hekim Sil";
+    int randevuSayisi = ViewBag.RandevuSayisi;
+}
+
+<h1 class="h3 mb-3">@ViewData["Title"]</h1>
+
+<div class="card col-lg-6">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-4">Ad Soyad</dt>
+            <dd class="col-sm-8">@Model.AdSoyad</dd>
+            <dt class="col-sm-4">Klinik</dt>
+            <dd class="col-sm-8">@Model.Klinik?.Ad</dd>
+            <dt class="col-sm-4">Giriş Hesabı</dt>
+            <dd class="col-sm-8">@(Model.Kullanici?.Email ?? "Yok")</dd>
+            <dt class="col-sm-4">Randevu Sayısı</dt>
+            <dd class="col-sm-8">@randevuSayisi</dd>
+        </dl>
+    </div>
+</div>
+
+@if (randevuSayisi == 0)
+{
+    <p class="mt-3">Bu hekimi silmek istediğinize emin misiniz? Müsaitlik saatleri ve giriş hesabı da silinecektir.</p>
+    <form asp-action="Delete" method="post">
+        <input type="hidden" asp-for="Id" />
+        <button type="submit" class="btn btn-danger">Evet, Sil</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+    </form>
+}
+else
+{
+    <div class="alert alert-warning mt-3">Bu hekime ait randevular olduğu için silinemez.</div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Geri Dön</a>
+}

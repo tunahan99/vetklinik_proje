@@ -1,0 +1,65 @@
+@model IEnumerable<Veteriner>
+@{
+    ViewData["Title"] = "Veteriner Hekimler";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">@ViewData["Title"]</h1>
+    <a asp-action="Create" class="btn btn-success">+ Yeni Hekim</a>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-auto">
+        <select name="uzmanlikId" class="form-select" asp-items="ViewBag.UzmanlikId" onchange="this.form.submit()">
+            <option value="">Tüm uzmanlık alanları</option>
+        </select>
+    </div>
+</form>
+
+<table class="table table-striped table-hover align-middle">
+    <thead class="table-light">
+        <tr>
+            <th>Ad Soyad</th>
+            <th>Klinik</th>
+            <th>Uzmanlık Alanları</th>
+            <th class="text-center">Hizmet</th>
+            <th>Giriş Hesabı</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var v in Model)
+        {
+            <tr>
+                <td class="fw-semibold">@v.AdSoyad</td>
+                <td>@v.Klinik?.Ad</td>
+                <td>
+                    @foreach (var u in v.Uzmanliklar.OrderBy(u => u.Ad))
+                    {
+                        <span class="badge text-bg-info me-1">@u.Ad</span>
+                    }
+                </td>
+                <td class="text-center">@v.Hizmetler.Count</td>
+                <td>
+                    @if (v.Kullanici is not null)
+                    {
+                        <span class="small">@v.Kullanici.Email</span>
+                    }
+                    else
+                    {
+                        <span class="badge text-bg-secondary">Yok</span>
+                    }
+                </td>
+                <td class="text-end text-nowrap">
+                    <a asp-action="Details" asp-route-id="@v.Id" class="btn btn-sm btn-outline-secondary">Detay / Müsaitlik</a>
+                    <a asp-action="Edit" asp-route-id="@v.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                    <a asp-action="Delete" asp-route-id="@v.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                </td>
+            </tr>
+        }
+        @if (!Model.Any())
+        {
+            <tr><td colspan="6" class="text-center text-muted">Kayıtlı hekim bulunamadı.</td></tr>
+        }
+    </tbody>
+</table>

@@ -24,6 +24,7 @@ public class Hizmet
     [Display(Name = "Ücret (TL)")]
     public decimal Ucret { get; set; }
 
+    [Required(ErrorMessage = "Klinik seçiniz.")]
     [Display(Name = "Klinik")]
     public int KlinikId { get; set; }
     public Klinik? Klinik { get; set; }

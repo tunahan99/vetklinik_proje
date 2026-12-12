@@ -28,8 +28,15 @@
                         </li>
                         @if (User.IsInRole(VetKlinik.Web.Models.Roller.Admin))
                         {
-                            <li class="nav-item">
-                                <a class="nav-link" asp-area="Admin" asp-controller="Panel" asp-action="Index">Admin Paneli</a>
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Yönetim</a>
+                                <ul class="dropdown-menu">
+                                    <li><a class="dropdown-item" asp-area="Admin" asp-controller="Panel" asp-action="Index">Admin Paneli</a></li>
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li><a class="dropdown-item" asp-area="Admin" asp-controller="Klinikler" asp-action="Index">Klinikler</a></li>
+                                    <li><a class="dropdown-item" asp-area="Admin" asp-controller="Hizmetler" asp-action="Index">Hizmetler</a></li>
+                                    <li><a class="dropdown-item" asp-area="Admin" asp-controller="Veterinerler" asp-action="Index">Veteriner Hekimler</a></li>
+                                </ul>
                             </li>
                         }
                     </ul>
@@ -40,6 +47,7 @@
     </header>
     <div class="container">
         <main role="main" class="pb-3">
+            <partial name="_Mesajlar" />
             @RenderBody()
         </main>
     </div>

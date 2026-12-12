@@ -1,12 +1,12 @@
 @{
     ViewData["Title"] = "Admin Paneli";
-    var kartlar = new (string Baslik, object? Deger, string Renk)[]
+    var kartlar = new (string Baslik, object? Deger, string Renk, string? Controller)[]
     {
-        ("Klinik", ViewBag.KlinikSayisi, "primary"),
-        ("Hizmet", ViewBag.HizmetSayisi, "success"),
-        ("Veteriner Hekim", ViewBag.VeterinerSayisi, "info"),
-        ("Evcil Hayvan", ViewBag.EvcilHayvanSayisi, "secondary"),
-        ("Onay Bekleyen Randevu", ViewBag.BekleyenRandevuSayisi, "warning")
+        ("Klinik", ViewBag.KlinikSayisi, "primary", "Klinikler"),
+        ("Hizmet", ViewBag.HizmetSayisi, "success", "Hizmetler"),
+        ("Veteriner Hekim", ViewBag.VeterinerSayisi, "info", "Veterinerler"),
+        ("Evcil Hayvan", ViewBag.EvcilHayvanSayisi, "secondary", null),
+        ("Onay Bekleyen Randevu", ViewBag.BekleyenRandevuSayisi, "warning", null)
     };
 }
 
@@ -20,6 +20,10 @@
                 <div class="card-body text-center">
                     <div class="display-6 fw-bold text-@kart.Renk">@kart.Deger</div>
                     <div class="text-muted">@kart.Baslik</div>
+                    @if (kart.Controller is not null)
+                    {
+                        <a asp-controller="@kart.Controller" asp-action="Index" class="stretched-link small">Yönet</a>
+                    }
                 </div>
             </div>
         </div>

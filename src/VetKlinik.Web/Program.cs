@@ -1,6 +1,8 @@
+using System.Globalization;
 using System.Text.Encodings.Web;
 using System.Text.Unicode;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.Extensions.WebEncoders;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Web.Data;
@@ -30,7 +32,19 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
     })
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>();
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options =>
+{
+    // Model bağlama (binding) hata mesajlarının Türkçesi
+    var m = options.ModelBindingMessageProvider;
+    m.SetValueMustNotBeNullAccessor(_ => "Bu alan zorunludur.");
+    m.SetMissingBindRequiredValueAccessor(alan => $"{alan} alanı zorunludur.");
+    m.SetAttemptedValueIsInvalidAccessor((deger, alan) => $"'{deger}' değeri {alan} için geçerli değil.");
+    m.SetValueIsInvalidAccessor(deger => $"'{deger}' değeri geçerli değil.");
+    m.SetValueMustBeANumberAccessor(alan => $"{alan} alanı sayı olmalıdır.");
+    m.SetNonPropertyAttemptedValueIsInvalidAccessor(deger => $"'{deger}' değeri geçerli değil.");
+    m.SetUnknownValueIsInvalidAccessor(alan => $"{alan} için girilen değer geçerli değil.");
+    m.SetNonPropertyValueMustBeANumberAccessor(() => "Bu alan sayı olmalıdır.");
+});
 
 // Türkçe karakterlerin HTML çıktısında &#x...; yerine olduğu gibi yazılması için
 builder.Services.Configure<WebEncoderOptions>(options =>
@@ -60,6 +74,21 @@ else
 }
 
 app.UseHttpsRedirection();
+// Türkçe kültür kullanılır; ancak ondalık ayırıcı nokta yapılır.
+// Böylece "750.50" gibi değerler hem jQuery doğrulamasında hem model binding'de aynı şekilde yorumlanır.
+var kultur = (CultureInfo)CultureInfo.GetCultureInfo("tr-TR").Clone();
+kultur.NumberFormat.NumberDecimalSeparator = ".";
+kultur.NumberFormat.NumberGroupSeparator = ",";
+kultur.NumberFormat.CurrencyDecimalSeparator = ".";
+kultur.NumberFormat.CurrencyGroupSeparator = ",";
+app.UseRequestLocalization(new RequestLocalizationOptions
+{
+    DefaultRequestCulture = new RequestCulture(kultur),
+    SupportedCultures = [kultur],
+    SupportedUICultures = [kultur],
+    RequestCultureProviders = []
+});
+
 app.UseRouting();
 
 app.UseAuthentication();

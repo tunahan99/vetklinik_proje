@@ -24,6 +24,7 @@ public class Veteriner
     [Display(Name = "Ad Soyad")]
     public string AdSoyad => $"{Ad} {Soyad}";
 
+    [Required(ErrorMessage = "Klinik seçiniz.")]
     [Display(Name = "Klinik")]
     public int KlinikId { get; set; }
     public Klinik? Klinik { get; set; }

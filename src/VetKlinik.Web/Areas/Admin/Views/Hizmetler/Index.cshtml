@@ -1,0 +1,53 @@
+@model IEnumerable<Hizmet>
+@{
+    ViewData["Title"] = "Hizmetler";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">@ViewData["Title"]</h1>
+    <a asp-action="Create" class="btn btn-success">+ Yeni Hizmet</a>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-auto">
+        <select name="klinikId" class="form-select" asp-items="ViewBag.KlinikId" onchange="this.form.submit()">
+            <option value="">Tüm klinikler</option>
+        </select>
+    </div>
+</form>
+
+<table class="table table-striped table-hover align-middle">
+    <thead class="table-light">
+        <tr>
+            <th>Hizmet</th>
+            <th>Klinik</th>
+            <th class="text-end">Süre</th>
+            <th class="text-end">Ücret</th>
+            <th class="text-center">Veren Hekim</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var h in Model)
+        {
+            <tr>
+                <td>
+                    <div class="fw-semibold">@h.Ad</div>
+                    <div class="small text-muted">@h.Aciklama</div>
+                </td>
+                <td>@h.Klinik?.Ad</td>
+                <td class="text-end">@h.SureDakika dk</td>
+                <td class="text-end">@h.Ucret.ToString("N2") ₺</td>
+                <td class="text-center">@h.Veterinerler.Count</td>
+                <td class="text-end text-nowrap">
+                    <a asp-action="Edit" asp-route-id="@h.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                    <a asp-action="Delete" asp-route-id="@h.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                </td>
+            </tr>
+        }
+        @if (!Model.Any())
+        {
+            <tr><td colspan="6" class="text-center text-muted">Kayıtlı hizmet bulunamadı.</td></tr>
+        }
+    </tbody>
+</table>
