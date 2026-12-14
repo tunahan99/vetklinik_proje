@@ -1,12 +1,12 @@
 @{
     ViewData["Title"] = "Admin Paneli";
-    var kartlar = new (string Baslik, object? Deger, string Renk, string? Controller)[]
+    var kartlar = new (string Baslik, object? Deger, string Renk, string? Adres)[]
     {
-        ("Klinik", ViewBag.KlinikSayisi, "primary", "Klinikler"),
-        ("Hizmet", ViewBag.HizmetSayisi, "success", "Hizmetler"),
-        ("Veteriner Hekim", ViewBag.VeterinerSayisi, "info", "Veterinerler"),
-        ("Evcil Hayvan", ViewBag.EvcilHayvanSayisi, "secondary", null),
-        ("Onay Bekleyen Randevu", ViewBag.BekleyenRandevuSayisi, "warning", null)
+        ("Klinik", ViewBag.KlinikSayisi, "primary", Url.Action("Index", "Klinikler")),
+        ("Hizmet", ViewBag.HizmetSayisi, "success", Url.Action("Index", "Hizmetler")),
+        ("Veteriner Hekim", ViewBag.VeterinerSayisi, "info", Url.Action("Index", "Veterinerler")),
+        ("Evcil Hayvan", ViewBag.EvcilHayvanSayisi, "secondary", Url.Action("Index", "EvcilHayvanlar", new { area = "" })),
+        ("Onay Bekleyen Randevu", ViewBag.BekleyenRandevuSayisi, "warning", Url.Action("Index", "Randevular", new { area = "", durum = "Bekliyor" }))
     };
 }
 
@@ -20,10 +20,7 @@
                 <div class="card-body text-center">
                     <div class="display-6 fw-bold text-@kart.Renk">@kart.Deger</div>
                     <div class="text-muted">@kart.Baslik</div>
-                    @if (kart.Controller is not null)
-                    {
-                        <a asp-controller="@kart.Controller" asp-action="Index" class="stretched-link small">Yönet</a>
-                    }
+                    <a href="@kart.Adres" class="stretched-link small">Yönet</a>
                 </div>
             </div>
         </div>

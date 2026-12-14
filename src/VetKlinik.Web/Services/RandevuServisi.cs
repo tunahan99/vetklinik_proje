@@ -31,13 +31,27 @@ public sealed record RandevuSonucu(
         new(false, null, hata, alternatifler ?? []);
 }
 
+// Onay / red / iptal / tamamlama gibi durum değişikliklerinin sonucu.
+// Bulunamadi: kayıt yok veya kullanıcının erişimi yok (controller 404 döner).
+public sealed record IslemSonucu(bool Basarili, bool Bulunamadi, string? Hata)
+{
+    public static readonly IslemSonucu Tamam = new(true, false, null);
+    public static readonly IslemSonucu Yok = new(false, true, null);
+    public static IslemSonucu Basarisiz(string hata) => new(false, false, hata);
+}
+
 public interface IRandevuServisi
 {
     Task<List<UygunHekim>> UygunSaatlerAsync(int hizmetId, DateOnly tarih, int? veterinerId = null);
     Task<RandevuSonucu> OlusturAsync(RandevuTalebi talep, KullaniciKapsami kapsam);
     Task<List<Randevu>> ListeleAsync(KullaniciKapsami kapsam, RandevuDurumu? durum = null);
     Task<Randevu?> GetirAsync(int id, KullaniciKapsami kapsam);
-    Task<(bool Basarili, string? Hata)> IptalEtAsync(int id, KullaniciKapsami kapsam);
+    Task<IslemSonucu> IptalEtAsync(int id, KullaniciKapsami kapsam);
+    Task<IslemSonucu> OnaylaAsync(int id, KullaniciKapsami kapsam);
+    Task<IslemSonucu> ReddetAsync(int id, string? neden, KullaniciKapsami kapsam);
+    Task<IslemSonucu> MuayeneNotuKaydetAsync(int id, string muayeneNotu, KullaniciKapsami kapsam);
+    bool OnaylayabilirMi(Randevu randevu, KullaniciKapsami kapsam);
+    bool MuayeneNotuGirebilirMi(Randevu randevu, KullaniciKapsami kapsam);
 }
 
 public class RandevuServisi(ApplicationDbContext db) : IRandevuServisi
@@ -299,7 +313,7 @@ public class RandevuServisi(ApplicationDbContext db) : IRandevuServisi
             .AsNoTracking()
             .FirstOrDefaultAsync(r => r.Id == id);
 
-    public async Task<(bool Basarili, string? Hata)> IptalEtAsync(int id, KullaniciKapsami kapsam)
+    public async Task<IslemSonucu> IptalEtAsync(int id, KullaniciKapsami kapsam)
     {
         // Yalnızca hayvan sahibi (veya admin) iptal edebilir
         var randevu = await db.Randevular
@@ -308,21 +322,135 @@ public class RandevuServisi(ApplicationDbContext db) : IRandevuServisi
                                       && (kapsam.Yonetici || r.EvcilHayvan!.SahipId == kapsam.KullaniciId));
         if (randevu is null)
         {
-            return (false, null);
+            return IslemSonucu.Yok;
         }
 
         if (randevu.Durum is not (RandevuDurumu.Bekliyor or RandevuDurumu.Onaylandi))
         {
-            return (false, "Yalnızca bekleyen veya onaylanmış randevular iptal edilebilir.");
+            return IslemSonucu.Basarisiz("Yalnızca bekleyen veya onaylanmış randevular iptal edilebilir.");
         }
 
         if (randevu.BaslangicZamani <= DateTime.Now)
         {
-            return (false, "Başlamış veya geçmiş bir randevu iptal edilemez.");
+            return IslemSonucu.Basarisiz("Başlamış veya geçmiş bir randevu iptal edilemez.");
         }
 
-        randevu.Durum = RandevuDurumu.IptalEdildi;
+        return await DurumDegistirAsync(randevu, RandevuDurumu.IptalEdildi);
+    }
+
+    // ---------- Onay mekanizması ----------
+
+    // Onay / red: admin veya randevunun kendi hekimi
+    public bool OnaylayabilirMi(Randevu randevu, KullaniciKapsami kapsam) =>
+        kapsam.Yonetici || KendiHekimiMi(randevu, kapsam);
+
+    // Muayene notu: yalnızca randevunun kendi hekimi
+    public bool MuayeneNotuGirebilirMi(Randevu randevu, KullaniciKapsami kapsam) =>
+        KendiHekimiMi(randevu, kapsam);
+
+    private static bool KendiHekimiMi(Randevu randevu, KullaniciKapsami kapsam) =>
+        kapsam.Veteriner && randevu.Veteriner?.KullaniciId == kapsam.KullaniciId;
+
+    // İşlem yapılacak randevuyu getirir; kullanıcının görme yetkisi yoksa null döner.
+    private Task<Randevu?> IslemIcinGetirAsync(int id, KullaniciKapsami kapsam) =>
+        Erisilebilir(kapsam)
+            .Include(r => r.Veteriner)
+            .FirstOrDefaultAsync(r => r.Id == id);
+
+    public async Task<IslemSonucu> OnaylaAsync(int id, KullaniciKapsami kapsam)
+    {
+        var randevu = await IslemIcinGetirAsync(id, kapsam);
+        if (randevu is null)
+        {
+            return IslemSonucu.Yok;
+        }
+
+        if (!OnaylayabilirMi(randevu, kapsam))
+        {
+            return IslemSonucu.Basarisiz("Bu randevuyu yalnızca ilgili veteriner hekim veya yönetici onaylayabilir.");
+        }
+
+        if (randevu.Durum != RandevuDurumu.Bekliyor)
+        {
+            return IslemSonucu.Basarisiz("Yalnızca \"Bekliyor\" durumundaki randevular onaylanabilir.");
+        }
+
+        if (randevu.BaslangicZamani <= DateTime.Now)
+        {
+            return IslemSonucu.Basarisiz("Saati geçmiş bir randevu onaylanamaz.");
+        }
+
+        return await DurumDegistirAsync(randevu, RandevuDurumu.Onaylandi);
+    }
+
+    public async Task<IslemSonucu> ReddetAsync(int id, string? neden, KullaniciKapsami kapsam)
+    {
+        var randevu = await IslemIcinGetirAsync(id, kapsam);
+        if (randevu is null)
+        {
+            return IslemSonucu.Yok;
+        }
+
+        if (!OnaylayabilirMi(randevu, kapsam))
+        {
+            return IslemSonucu.Basarisiz("Bu randevuyu yalnızca ilgili veteriner hekim veya yönetici reddedebilir.");
+        }
+
+        if (randevu.Durum != RandevuDurumu.Bekliyor)
+        {
+            return IslemSonucu.Basarisiz("Yalnızca \"Bekliyor\" durumundaki randevular reddedilebilir.");
+        }
+
+        // Reddedilen randevu çakışma hesabından çıkar; saat tekrar boşa çıkar.
+        randevu.RedNedeni = string.IsNullOrWhiteSpace(neden) ? null : neden.Trim();
+        return await DurumDegistirAsync(randevu, RandevuDurumu.Reddedildi);
+    }
+
+    public async Task<IslemSonucu> MuayeneNotuKaydetAsync(int id, string muayeneNotu, KullaniciKapsami kapsam)
+    {
+        var randevu = await IslemIcinGetirAsync(id, kapsam);
+        if (randevu is null)
+        {
+            return IslemSonucu.Yok;
+        }
+
+        if (!MuayeneNotuGirebilirMi(randevu, kapsam))
+        {
+            return IslemSonucu.Basarisiz("Muayene notunu yalnızca randevunun veteriner hekimi girebilir.");
+        }
+
+        if (string.IsNullOrWhiteSpace(muayeneNotu) || muayeneNotu.Trim().Length < 5)
+        {
+            return IslemSonucu.Basarisiz("Muayene notu en az 5 karakter olmalıdır.");
+        }
+
+        switch (randevu.Durum)
+        {
+            case RandevuDurumu.Onaylandi when randevu.BaslangicZamani > DateTime.Now:
+                return IslemSonucu.Basarisiz("Randevu saati gelmeden muayene notu girilemez.");
+
+            case RandevuDurumu.Onaylandi:
+                // İlk not girildiğinde randevu tamamlanır
+                randevu.MuayeneNotu = muayeneNotu.Trim();
+                return await DurumDegistirAsync(randevu, RandevuDurumu.Tamamlandi);
+
+            case RandevuDurumu.Tamamlandi:
+                // Tamamlanmış randevunun notu güncellenebilir
+                randevu.MuayeneNotu = muayeneNotu.Trim();
+                randevu.DurumGuncellemeTarihi = DateTime.Now;
+                await db.SaveChangesAsync();
+                return IslemSonucu.Tamam;
+
+            default:
+                return IslemSonucu.Basarisiz("Muayene notu yalnızca onaylanmış veya tamamlanmış randevulara girilebilir.");
+        }
+    }
+
+    private async Task<IslemSonucu> DurumDegistirAsync(Randevu randevu, RandevuDurumu yeniDurum)
+    {
+        randevu.Durum = yeniDurum;
+        randevu.DurumGuncellemeTarihi = DateTime.Now;
         await db.SaveChangesAsync();
-        return (true, null);
+        return IslemSonucu.Tamam;
     }
 }

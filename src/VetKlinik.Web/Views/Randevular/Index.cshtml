@@ -1,4 +1,5 @@
 @model List<Randevu>
+@inject IRandevuServisi RandevuServisi
 @{
     var kapsam = User.Kapsam();
     ViewData["Title"] = kapsam.Yonetici ? "Randevular" : "Randevularım";
@@ -58,7 +59,16 @@
                 <td>@r.Veteriner?.AdSoyad</td>
                 <td class="text-end text-nowrap">@r.Ucret.ToString("N2") ₺</td>
                 <td><partial name="_DurumRozeti" model="r.Durum" /></td>
-                <td class="text-end"><a asp-action="Details" asp-route-id="@r.Id" class="btn btn-sm btn-outline-secondary">Detay</a></td>
+                <td class="text-end">
+                    @if (r.Durum == RandevuDurumu.Bekliyor && RandevuServisi.OnaylayabilirMi(r, kapsam))
+                    {
+                        <div class="mb-1">
+                            <partial name="_OnayDugmeleri" model="r"
+                                     view-data='new ViewDataDictionary(ViewData) { ["Kucuk"] = true, ["DonusUrl"] = Context.Request.Path + Context.Request.QueryString }' />
+                        </div>
+                    }
+                    <a asp-action="Details" asp-route-id="@r.Id" class="btn btn-sm btn-outline-secondary">Detay</a>
+                </td>
             </tr>
         }
         @if (Model.Count == 0)

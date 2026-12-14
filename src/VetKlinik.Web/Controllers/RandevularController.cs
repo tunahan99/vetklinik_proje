@@ -83,21 +83,80 @@ public class RandevularController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Iptal(int id)
+    public async Task<IActionResult> Iptal(int id) =>
+        SonucaGoreYonlendir(await randevuServisi.IptalEtAsync(id, User.Kapsam()), id, "Randevu iptal edildi.");
+
+    // ---------- Onay mekanizması (Admin veya ilgili veteriner) ----------
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = $"{Roller.Admin},{Roller.Veteriner}")]
+    public async Task<IActionResult> Onayla(int id, string? donusUrl) =>
+        SonucaGoreYonlendir(await randevuServisi.OnaylaAsync(id, User.Kapsam()), id, "Randevu onaylandı.", donusUrl);
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = $"{Roller.Admin},{Roller.Veteriner}")]
+    public async Task<IActionResult> Reddet(int id, string? redNedeni, string? donusUrl)
     {
-        var (basarili, hata) = await randevuServisi.IptalEtAsync(id, User.Kapsam());
-        if (!basarili && hata is null)
+        if (redNedeni?.Length > 500)
+        {
+            TempData["Hata"] = "Red nedeni en fazla 500 karakter olabilir.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        return SonucaGoreYonlendir(await randevuServisi.ReddetAsync(id, redNedeni, User.Kapsam()), id, "Randevu reddedildi.", donusUrl);
+    }
+
+    // Muayene notu girme / güncelleme (yalnızca randevunun hekimi)
+    [Authorize(Roles = Roller.Veteriner)]
+    public async Task<IActionResult> MuayeneNotu(int id)
+    {
+        var randevu = await randevuServisi.GetirAsync(id, User.Kapsam());
+        if (randevu is null || !randevuServisi.MuayeneNotuGirebilirMi(randevu, User.Kapsam()))
         {
             return NotFound();
         }
 
-        if (basarili)
+        return View(randevu);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = Roller.Veteriner)]
+    public async Task<IActionResult> MuayeneNotu(int id, string muayeneNotu)
+    {
+        var sonuc = await randevuServisi.MuayeneNotuKaydetAsync(id, muayeneNotu ?? string.Empty, User.Kapsam());
+        if (sonuc.Bulunamadi)
         {
-            TempData["Basari"] = "Randevu iptal edildi.";
+            return NotFound();
         }
-        else
+
+        if (!sonuc.Basarili)
         {
-            TempData["Hata"] = hata;
+            var randevu = await randevuServisi.GetirAsync(id, User.Kapsam());
+            ModelState.AddModelError("muayeneNotu", sonuc.Hata!);
+            ViewBag.GirilenNot = muayeneNotu;
+            return View(randevu);
+        }
+
+        TempData["Basari"] = "Muayene notu kaydedildi, randevu tamamlandı.";
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    private IActionResult SonucaGoreYonlendir(IslemSonucu sonuc, int id, string basariMesaji, string? donusUrl = null)
+    {
+        if (sonuc.Bulunamadi)
+        {
+            return NotFound();
+        }
+
+        TempData[sonuc.Basarili ? "Basari" : "Hata"] = sonuc.Basarili ? basariMesaji : sonuc.Hata;
+
+        // Panelden yapılan işlemlerde panele geri dön (yalnızca site içi adres kabul edilir)
+        if (!string.IsNullOrEmpty(donusUrl) && Url.IsLocalUrl(donusUrl))
+        {
+            return LocalRedirect(donusUrl);
         }
 
         return RedirectToAction(nameof(Details), new { id });

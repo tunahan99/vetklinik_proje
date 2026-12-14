@@ -1,0 +1,39 @@
+@model Randevu
+@{
+    ViewData["Title"] = Model.Durum == RandevuDurumu.Tamamlandi ? "Muayene Notunu Düzenle" : "Muayene Notu Gir";
+    var not = ViewBag.GirilenNot as string ?? Model.MuayeneNotu;
+}
+
+<h1 class="h3 mb-1">@ViewData["Title"]</h1>
+<p class="text-muted">
+    @Model.EvcilHayvan?.Ad (@EnumMetinleri.Goster(Model.EvcilHayvan!.Tur)) · @Model.Hizmet?.Ad ·
+    @Model.BaslangicZamani.ToString("dd.MM.yyyy HH:mm") · Sahibi: @Model.EvcilHayvan?.Sahip?.AdSoyad
+</p>
+
+@if (!string.IsNullOrEmpty(Model.SahipNotu))
+{
+    <div class="alert alert-light border"><strong>Sahibin notu:</strong> @Model.SahipNotu</div>
+}
+
+<div class="row">
+    <div class="col-lg-8">
+        <form asp-action="MuayeneNotu" asp-route-id="@Model.Id" method="post">
+            <div asp-validation-summary="All" class="alert alert-danger"></div>
+            <div class="mb-3">
+                <label for="muayeneNotu" class="form-label">Muayene bulguları, tanı ve öneriler</label>
+                <textarea id="muayeneNotu" name="muayeneNotu" class="form-control" rows="8" maxlength="2000" required minlength="5"
+                          data-val="true" data-val-required="Muayene notu zorunludur."
+                          data-val-minlength="Muayene notu en az 5 karakter olmalıdır." data-val-minlength-min="5">@not</textarea>
+                <span class="text-danger small" data-valmsg-for="muayeneNotu" data-valmsg-replace="true"></span>
+            </div>
+            <button type="submit" class="btn btn-primary">
+                @(Model.Durum == RandevuDurumu.Tamamlandi ? "Güncelle" : "Kaydet ve Randevuyu Tamamla")
+            </button>
+            <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Vazgeç</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

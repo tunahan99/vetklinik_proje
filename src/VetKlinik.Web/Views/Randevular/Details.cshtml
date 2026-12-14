@@ -1,4 +1,5 @@
 @model Randevu
+@inject IRandevuServisi RandevuServisi
 @{
     ViewData["Title"] = "Randevu Detayı";
     var kapsam = User.Kapsam();
@@ -6,6 +7,10 @@
     var iptalEdilebilir = (sahibiMi || kapsam.Yonetici)
                           && Model.Durum is (RandevuDurumu.Bekliyor or RandevuDurumu.Onaylandi)
                           && Model.BaslangicZamani > DateTime.Now;
+    var onaylayabilir = Model.Durum == RandevuDurumu.Bekliyor && RandevuServisi.OnaylayabilirMi(Model, kapsam);
+    var notGirebilir = RandevuServisi.MuayeneNotuGirebilirMi(Model, kapsam)
+                       && (Model.Durum == RandevuDurumu.Tamamlandi
+                           || (Model.Durum == RandevuDurumu.Onaylandi && Model.BaslangicZamani <= DateTime.Now));
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -42,11 +47,28 @@
                     }
                     <dt class="col-sm-4">Sahip Notu</dt>
                     <dd class="col-sm-8">@(Model.SahipNotu ?? "-")</dd>
+                    @if (Model.Durum == RandevuDurumu.Reddedildi)
+                    {
+                        <dt class="col-sm-4 text-danger">Red Nedeni</dt>
+                        <dd class="col-sm-8 text-danger">@(Model.RedNedeni ?? "Belirtilmedi")</dd>
+                    }
                     <dt class="col-sm-4">Oluşturulma</dt>
-                    <dd class="col-sm-8 mb-0">@Model.OlusturmaTarihi.ToString("dd.MM.yyyy HH:mm")</dd>
+                    <dd class="col-sm-8">@Model.OlusturmaTarihi.ToString("dd.MM.yyyy HH:mm")</dd>
+                    <dt class="col-sm-4">Son İşlem</dt>
+                    <dd class="col-sm-8 mb-0">@(Model.DurumGuncellemeTarihi?.ToString("dd.MM.yyyy HH:mm") ?? "-")</dd>
                 </dl>
             </div>
         </div>
+
+        @if (onaylayabilir)
+        {
+            <div class="card border-warning mt-3">
+                <div class="card-body">
+                    <p class="mb-2 fw-semibold">Bu randevu onayınızı bekliyor.</p>
+                    <partial name="_OnayDugmeleri" model="Model" />
+                </div>
+            </div>
+        }
 
         @if (iptalEdilebilir)
         {
@@ -59,7 +81,15 @@
 
     <div class="col-lg-5">
         <div class="card">
-            <div class="card-header fw-semibold">Muayene Notu</div>
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span class="fw-semibold">Muayene Notu</span>
+                @if (notGirebilir)
+                {
+                    <a asp-action="MuayeneNotu" asp-route-id="@Model.Id" class="btn btn-sm btn-primary">
+                        @(Model.Durum == RandevuDurumu.Tamamlandi ? "Notu Düzenle" : "Not Gir ve Tamamla")
+                    </a>
+                }
+            </div>
             <div class="card-body">
                 @if (string.IsNullOrEmpty(Model.MuayeneNotu))
                 {

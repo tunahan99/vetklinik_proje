@@ -40,10 +40,18 @@ public class Randevu
     [Display(Name = "Sahip Notu")]
     public string? SahipNotu { get; set; }
 
+    [StringLength(500)]
+    [Display(Name = "Red Nedeni")]
+    public string? RedNedeni { get; set; }
+
     [StringLength(2000)]
     [Display(Name = "Muayene Notu")]
     public string? MuayeneNotu { get; set; }
 
     [Display(Name = "Oluşturulma Tarihi")]
     public DateTime OlusturmaTarihi { get; set; } = DateTime.Now;
+
+    // Onay / red / tamamlama işleminin ne zaman yapıldığı
+    [Display(Name = "Son İşlem Tarihi")]
+    public DateTime? DurumGuncellemeTarihi { get; set; }
 }

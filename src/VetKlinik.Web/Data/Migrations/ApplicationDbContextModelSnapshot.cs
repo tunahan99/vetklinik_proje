@@ -458,6 +458,9 @@ namespace VetKlinik.Web.Data.Migrations
                     b.Property<int>("Durum")
                         .HasColumnType("INTEGER");
 
+                    b.Property<DateTime?>("DurumGuncellemeTarihi")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("EvcilHayvanId")
                         .HasColumnType("INTEGER");
 
@@ -469,6 +472,10 @@ namespace VetKlinik.Web.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime>("OlusturmaTarihi")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RedNedeni")
+                        .HasMaxLength(500)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("SahipNotu")

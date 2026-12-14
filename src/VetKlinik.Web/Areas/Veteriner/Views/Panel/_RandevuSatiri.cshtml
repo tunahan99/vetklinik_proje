@@ -1,0 +1,15 @@
+@model Randevu
+<div class="d-flex justify-content-between align-items-start">
+    <div>
+        <div class="fw-semibold">@Model.BaslangicZamani.ToString("dd.MM ddd HH:mm") - @Model.BitisZamani.ToString("HH:mm")</div>
+        <div class="small">
+            <a asp-area="" asp-controller="EvcilHayvanlar" asp-action="Details" asp-route-id="@Model.EvcilHayvanId">@Model.EvcilHayvan?.Ad</a>
+            (@EnumMetinleri.Goster(Model.EvcilHayvan!.Tur)) · @Model.Hizmet?.Ad · @Model.EvcilHayvan?.Sahip?.AdSoyad
+        </div>
+        @if (!string.IsNullOrEmpty(Model.SahipNotu))
+        {
+            <div class="small text-muted fst-italic">"@Model.SahipNotu"</div>
+        }
+    </div>
+    <a asp-area="" asp-controller="Randevular" asp-action="Details" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-secondary">Detay</a>
+</div>

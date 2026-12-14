@@ -1,0 +1,119 @@
+@model VetKlinik.Web.Areas.VeterinerPaneli.Controllers.PanelOzeti
+@{
+    ViewData["Title"] = "Veteriner Paneli";
+    var donus = Url.Action("Index", "Panel", new { area = "Veteriner" });
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h3 mb-0">@ViewData["Title"]</h1>
+        @if (Model.Hekim is not null)
+        {
+            <div class="text-muted">@Model.Hekim.AdSoyad · @Model.Hekim.Klinik?.Ad</div>
+        }
+    </div>
+    <a asp-area="" asp-controller="Randevular" asp-action="Index" class="btn btn-outline-secondary">Tüm Randevularım</a>
+</div>
+
+@if (Model.Hekim is null)
+{
+    <div class="alert alert-warning">Hesabınız bir veteriner hekim kaydıyla eşleştirilmemiş. Lütfen yöneticiyle iletişime geçin.</div>
+    return;
+}
+
+<div class="row g-3 mb-4">
+    @foreach (var (baslik, sayi, renk) in new[]
+    {
+        ("Onay Bekleyen", Model.OnayBekleyen.Count, "warning"),
+        ("Bugünkü Randevu", Model.Bugun.Count, "success"),
+        ("Muayene Notu Bekleyen", Model.NotBekleyen.Count, "danger"),
+        ("Tamamlanan", Model.TamamlananSayisi, "primary")
+    })
+    {
+        <div class="col-6 col-md-3">
+            <div class="card border-@renk h-100">
+                <div class="card-body text-center">
+                    <div class="display-6 fw-bold text-@renk">@sayi</div>
+                    <div class="text-muted small">@baslik</div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card mb-4">
+            <div class="card-header fw-semibold bg-warning-subtle">Onay Bekleyen Talepler</div>
+            <ul class="list-group list-group-flush">
+                @foreach (var r in Model.OnayBekleyen)
+                {
+                    <li class="list-group-item">
+                        <partial name="_RandevuSatiri" model="r" />
+                        <div class="mt-2">
+                            <partial name="/Views/Randevular/_OnayDugmeleri.cshtml" model="r"
+                                     view-data='new ViewDataDictionary(ViewData) { ["Kucuk"] = true, ["DonusUrl"] = donus }' />
+                        </div>
+                    </li>
+                }
+                @if (Model.OnayBekleyen.Count == 0)
+                {
+                    <li class="list-group-item text-muted">Onay bekleyen talep yok.</li>
+                }
+            </ul>
+        </div>
+
+        <div class="card">
+            <div class="card-header fw-semibold bg-danger-subtle">Muayene Notu Bekleyenler</div>
+            <ul class="list-group list-group-flush">
+                @foreach (var r in Model.NotBekleyen)
+                {
+                    <li class="list-group-item">
+                        <partial name="_RandevuSatiri" model="r" />
+                        <a asp-area="" asp-controller="Randevular" asp-action="MuayeneNotu" asp-route-id="@r.Id" class="btn btn-sm btn-primary mt-2">Not Gir ve Tamamla</a>
+                    </li>
+                }
+                @if (Model.NotBekleyen.Count == 0)
+                {
+                    <li class="list-group-item text-muted">Notu girilmemiş randevu yok.</li>
+                }
+            </ul>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card mb-4">
+            <div class="card-header fw-semibold bg-success-subtle">Bugün (@DateTime.Today.ToString("dd MMMM dddd"))</div>
+            <ul class="list-group list-group-flush">
+                @foreach (var r in Model.Bugun)
+                {
+                    <li class="list-group-item">
+                        <partial name="_RandevuSatiri" model="r" />
+                        @if (r.Durum == RandevuDurumu.Tamamlandi)
+                        {
+                            <span class="badge text-bg-primary mt-1">Tamamlandı</span>
+                        }
+                    </li>
+                }
+                @if (Model.Bugun.Count == 0)
+                {
+                    <li class="list-group-item text-muted">Bugün için onaylı randevu yok.</li>
+                }
+            </ul>
+        </div>
+
+        <div class="card">
+            <div class="card-header fw-semibold">Önümüzdeki 7 Gün</div>
+            <ul class="list-group list-group-flush">
+                @foreach (var r in Model.Yaklasan)
+                {
+                    <li class="list-group-item"><partial name="_RandevuSatiri" model="r" /></li>
+                }
+                @if (Model.Yaklasan.Count == 0)
+                {
+                    <li class="list-group-item text-muted">Yaklaşan onaylı randevu yok.</li>
+                }
+            </ul>
+        </div>
+    </div>
+</div>

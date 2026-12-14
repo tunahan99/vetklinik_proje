@@ -27,7 +27,7 @@ Sistemde:
 
 | Rol | Yetkiler |
 |-----|----------|
-| Admin | Klinik, hizmet, veteriner ve tüm randevuların yönetimi |
+| Admin | Klinik, hizmet, veteriner yönetimi; tüm randevuları onaylama/reddetme |
 | Veteriner | Kendi randevularını onaylama/reddetme, muayene notu girme |
 | Üye | Evcil hayvan kaydı, aşı takibi, randevu alma |
 
@@ -146,6 +146,20 @@ Randevu kuralları `Services/RandevuServisi.cs` içinde tek yerde uygulanır:
 6. Aynı hayvanın aynı saatte başka bir randevusu olmamalıdır.
 
 Kural ihlalinde kullanıcıya nedeni açıklanır ve aynı gün için uygun alternatif saatler önerilir. Randevu **Bekliyor** durumunda oluşturulur; hizmetin o anki süre ve ücreti randevuya kopyalanır.
+
+### Randevu Onay Akışı
+
+```
+Bekliyor ──► Onaylandı ──► Tamamlandı (hekim muayene notu girer)
+   │             │
+   ├─► Reddedildi (red nedeni sahibine gösterilir)
+   └─────────────┴─► İptal Edildi (hayvan sahibi, randevu saatinden önce)
+```
+
+- **Onay / red:** Admin veya randevunun kendi veteriner hekimi. Başka bir hekim randevuyu göremez (404).
+- **Muayene notu:** Yalnızca randevunun hekimi, randevu saati geldikten sonra girer; ilk not girildiğinde randevu *Tamamlandı* olur.
+- Reddedilen ve iptal edilen randevular çakışma hesabından çıkar, saat tekrar boşa çıkar.
+- Veteriner hekimler giriş yaptığında **Veteriner Paneli**ne yönlendirilir: onay bekleyen talepler, bugünkü randevular, muayene notu bekleyenler ve önümüzdeki 7 gün.
 
 ## Çalıştırma
 

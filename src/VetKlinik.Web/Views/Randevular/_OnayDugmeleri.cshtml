@@ -1,0 +1,21 @@
+@model Randevu
+@* Bekleyen randevu için Onayla / Reddet düğmeleri. ViewData["DonusUrl"] verilirse işlemden sonra oraya dönülür. *@
+@{
+    var donusUrl = ViewData["DonusUrl"] as string;
+    var kucuk = ViewData["Kucuk"] is true;
+    var boyut = kucuk ? "btn-sm" : "";
+}
+<div class="d-flex flex-wrap gap-2 align-items-start">
+    <form asp-controller="Randevular" asp-action="Onayla" asp-route-id="@Model.Id" method="post">
+        <input type="hidden" name="donusUrl" value="@donusUrl" />
+        <button type="submit" class="btn btn-success @boyut">Onayla</button>
+    </form>
+    <button type="button" class="btn btn-outline-danger @boyut" data-bs-toggle="collapse" data-bs-target="#red-@Model.Id">Reddet</button>
+    <div class="collapse w-100" id="red-@Model.Id">
+        <form asp-controller="Randevular" asp-action="Reddet" asp-route-id="@Model.Id" method="post" class="d-flex gap-2 mt-1">
+            <input type="hidden" name="donusUrl" value="@donusUrl" />
+            <input type="text" name="redNedeni" maxlength="500" class="form-control form-control-sm" placeholder="Red nedeni (isteğe bağlı)" />
+            <button type="submit" class="btn btn-danger btn-sm text-nowrap">Reddi Onayla</button>
+        </form>
+    </div>
+</div>

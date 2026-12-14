@@ -67,6 +67,11 @@ public class LoginModel(
                 {
                     return RedirectToAction("Index", "Panel", new { area = "Admin" });
                 }
+
+                if (kullanici is not null && await userManager.IsInRoleAsync(kullanici, Roller.Veteriner))
+                {
+                    return RedirectToAction("Index", "Panel", new { area = "Veteriner" });
+                }
             }
 
             return LocalRedirect(returnUrl);
