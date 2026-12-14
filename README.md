@@ -134,6 +134,19 @@ src/VetKlinik.Web/
 
 Yetki kontrolü servis katmanında yapılır (`Services/EvcilHayvanServisi.cs`). Üye yalnızca kendi hayvanlarını, veteriner yalnızca kendisinden randevu alınmış hayvanları, admin ise tüm kayıtları görebilir. Adres çubuğunda id değiştirilerek başka bir üyenin kaydı istendiğinde **404 Bulunamadı** döner.
 
+### Randevu Kuralları
+
+Randevu kuralları `Services/RandevuServisi.cs` içinde tek yerde uygulanır:
+
+1. Evcil hayvan randevuyu alan üyeye ait olmalıdır.
+2. Seçilen hekim seçilen hizmeti verebiliyor olmalıdır.
+3. Randevu geçmiş bir zamana alınamaz.
+4. Randevu, **hizmet süresi dahil** kliniğin çalışma saatleri ve hekimin o günkü müsaitlik aralığı içinde kalmalıdır.
+5. Hekimin bekleyen / onaylanmış randevularıyla çakışmamalıdır (`A.başlangıç < B.bitiş && B.başlangıç < A.bitiş`).
+6. Aynı hayvanın aynı saatte başka bir randevusu olmamalıdır.
+
+Kural ihlalinde kullanıcıya nedeni açıklanır ve aynı gün için uygun alternatif saatler önerilir. Randevu **Bekliyor** durumunda oluşturulur; hizmetin o anki süre ve ücreti randevuya kopyalanır.
+
 ## Çalıştırma
 
 Gereksinim: [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)

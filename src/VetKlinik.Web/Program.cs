@@ -20,6 +20,7 @@ builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 // Servis katmanı: iş kuralları burada; MVC, REST API ve MCP aynı servisleri kullanır.
 builder.Services.AddScoped<IEvcilHayvanServisi, EvcilHayvanServisi>();
 builder.Services.AddScoped<IFotografServisi, FotografServisi>();
+builder.Services.AddScoped<IRandevuServisi, RandevuServisi>();
 
 builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
     {

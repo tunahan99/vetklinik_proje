@@ -1,0 +1,69 @@
+@model List<Randevu>
+@{
+    var kapsam = User.Kapsam();
+    ViewData["Title"] = kapsam.Yonetici ? "Randevular" : "Randevularım";
+    var seciliDurum = (RandevuDurumu?)ViewBag.Durum;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">@ViewData["Title"]</h1>
+    @if (User.IsInRole(Roller.Uye))
+    {
+        <a asp-action="Create" class="btn btn-success">+ Randevu Al</a>
+    }
+</div>
+
+<ul class="nav nav-pills mb-3">
+    <li class="nav-item">
+        <a class="nav-link @(seciliDurum is null ? "active" : "")" asp-action="Index">Tümü</a>
+    </li>
+    @foreach (var d in Enum.GetValues<RandevuDurumu>())
+    {
+        <li class="nav-item">
+            <a class="nav-link @(seciliDurum == d ? "active" : "")" asp-action="Index" asp-route-durum="@d">@EnumMetinleri.Goster(d)</a>
+        </li>
+    }
+</ul>
+
+<table class="table table-hover align-middle">
+    <thead class="table-light">
+        <tr>
+            <th>Tarih / Saat</th>
+            <th>Evcil Hayvan</th>
+            @if (kapsam.Yonetici || kapsam.Veteriner)
+            {
+                <th>Sahibi</th>
+            }
+            <th>Hizmet</th>
+            <th>Veteriner</th>
+            <th class="text-end">Ücret</th>
+            <th>Durum</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var r in Model)
+        {
+            <tr>
+                <td class="text-nowrap">
+                    <div class="fw-semibold">@r.BaslangicZamani.ToString("dd.MM.yyyy ddd")</div>
+                    <div class="small text-muted">@r.BaslangicZamani.ToString("HH:mm") - @r.BitisZamani.ToString("HH:mm")</div>
+                </td>
+                <td>@r.EvcilHayvan?.Ad</td>
+                @if (kapsam.Yonetici || kapsam.Veteriner)
+                {
+                    <td>@r.EvcilHayvan?.Sahip?.AdSoyad</td>
+                }
+                <td>@r.Hizmet?.Ad</td>
+                <td>@r.Veteriner?.AdSoyad</td>
+                <td class="text-end text-nowrap">@r.Ucret.ToString("N2") ₺</td>
+                <td><partial name="_DurumRozeti" model="r.Durum" /></td>
+                <td class="text-end"><a asp-action="Details" asp-route-id="@r.Id" class="btn btn-sm btn-outline-secondary">Detay</a></td>
+            </tr>
+        }
+        @if (Model.Count == 0)
+        {
+            <tr><td colspan="8" class="text-center text-muted py-4">Randevu bulunamadı.</td></tr>
+        }
+    </tbody>
+</table>

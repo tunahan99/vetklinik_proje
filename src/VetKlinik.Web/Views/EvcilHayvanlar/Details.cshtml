@@ -9,6 +9,10 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="h3 mb-0">@h.Ad</h1>
     <div>
+        @if (h.SahipId == kapsam.KullaniciId)
+        {
+            <a asp-controller="Randevular" asp-action="Create" asp-route-hayvanId="@h.Id" class="btn btn-success">Randevu Al</a>
+        }
         @if (duzenleyebilir)
         {
             <a asp-action="Edit" asp-route-id="@h.Id" class="btn btn-outline-primary">Düzenle</a>

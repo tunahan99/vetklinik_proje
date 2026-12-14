@@ -1,0 +1,178 @@
+@model RandevuFormViewModel
+@{
+    ViewData["Title"] = "Randevu Al";
+    var hayvanlar = (List<EvcilHayvan>)ViewBag.Hayvanlar;
+    var hizmetler = (List<Hizmet>)ViewBag.Hizmetler;
+    var alternatifler = ViewBag.Alternatifler as IReadOnlyList<TimeOnly>;
+    var bugun = DateTime.Today;
+}
+
+<h1 class="h3 mb-3">@ViewData["Title"]</h1>
+
+@if (hayvanlar.Count == 0)
+{
+    <div class="alert alert-info">
+        Randevu alabilmek için önce bir evcil hayvan kaydetmelisiniz.
+        <a asp-controller="EvcilHayvanlar" asp-action="Create" class="alert-link">Evcil hayvan ekle</a>
+    </div>
+    return;
+}
+
+<form asp-action="Create" method="post" id="randevuFormu">
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            @if (alternatifler is { Count: > 0 })
+            {
+                <div class="alert alert-info">
+                    <div class="small mb-1">Aynı gün bu hekim için uygun saatler:</div>
+                    @foreach (var s in alternatifler)
+                    {
+                        <button type="button" class="btn btn-sm btn-outline-primary mb-1 alternatif-saat" data-saat="@s.ToString("HH:mm")">@s.ToString("HH:mm")</button>
+                    }
+                </div>
+            }
+
+            <div class="mb-3">
+                <label asp-for="EvcilHayvanId" class="form-label"></label>
+                <select asp-for="EvcilHayvanId" class="form-select">
+                    <option value="">-- Seçiniz --</option>
+                    @foreach (var h in hayvanlar)
+                    {
+                        <option value="@h.Id" selected="@(h.Id == Model.EvcilHayvanId)">@h.Ad (@EnumMetinleri.Goster(h.Tur))</option>
+                    }
+                </select>
+                <span asp-validation-for="EvcilHayvanId" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="HizmetId" class="form-label"></label>
+                <select asp-for="HizmetId" class="form-select">
+                    <option value="">-- Seçiniz --</option>
+                    @foreach (var h in hizmetler)
+                    {
+                        <option value="@h.Id" data-sure="@h.SureDakika" data-ucret="@h.Ucret.ToString("N2")" selected="@(h.Id == Model.HizmetId)">@h.Ad</option>
+                    }
+                </select>
+                <div id="hizmetBilgi" class="form-text"></div>
+                <span asp-validation-for="HizmetId" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Tarih" class="form-label"></label>
+                <input asp-for="Tarih" type="date" class="form-control" asp-format="{0:yyyy-MM-dd}"
+                       min="@bugun.ToString("yyyy-MM-dd")" max="@bugun.AddDays(RandevuFormViewModel.EnFazlaGunSonra).ToString("yyyy-MM-dd")" />
+                <span asp-validation-for="Tarih" class="text-danger small"></span>
+            </div>
+
+            <div class="row">
+                <div class="col-7 mb-3">
+                    <label asp-for="VeterinerId" class="form-label"></label>
+                    <select asp-for="VeterinerId" class="form-select" data-secili="@Model.VeterinerId">
+                        <option value="">Önce hizmet seçiniz</option>
+                    </select>
+                    <span asp-validation-for="VeterinerId" class="text-danger small"></span>
+                </div>
+                <div class="col-5 mb-3">
+                    <label asp-for="Saat" class="form-label"></label>
+                    <input asp-for="Saat" type="time" step="900" class="form-control" asp-format="{0:HH\:mm}" />
+                    <span asp-validation-for="Saat" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="SahipNotu" class="form-label"></label>
+                <textarea asp-for="SahipNotu" class="form-control" rows="2"></textarea>
+                <span asp-validation-for="SahipNotu" class="text-danger small"></span>
+            </div>
+
+            <button type="submit" class="btn btn-success">Randevu Talebi Oluştur</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+            <p class="small text-muted mt-2 mb-0">Randevunuz "Bekliyor" durumunda oluşturulur, veteriner hekim veya yönetici onayladığında kesinleşir.</p>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-header fw-semibold">Uygun Saatler</div>
+                <div class="card-body" id="uygunSaatler">
+                    <p class="text-muted mb-0">Hizmet ve tarih seçtiğinizde hekimlerin boş saatleri burada listelenir.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        $(function () {
+            const $hizmet = $('#HizmetId'), $tarih = $('#Tarih'), $hekim = $('#VeterinerId'),
+                  $saat = $('#Saat'), $panel = $('#uygunSaatler');
+
+            function hizmetBilgisiGoster() {
+                const $s = $hizmet.find(':selected');
+                $('#hizmetBilgi').text($s.val() ? `Süre: ${$s.data('sure')} dk · Ücret: ${$s.data('ucret')} ₺` : '');
+            }
+
+            function saatSec(veterinerId, saat) {
+                $hekim.val(veterinerId).trigger('change');
+                $saat.val(saat).trigger('change');
+                $panel.find('.saat-btn').removeClass('active');
+                $panel.find(`.saat-btn[data-hekim="${veterinerId}"][data-saat="${saat}"]`).addClass('active');
+            }
+
+            function uygunSaatleriGetir() {
+                const hizmetId = $hizmet.val(), tarih = $tarih.val();
+                if (!hizmetId || !tarih) {
+                    return;
+                }
+
+                $panel.html('<div class="text-muted">Yükleniyor...</div>');
+                $.getJSON('@Url.Action("UygunSaatler")', { hizmetId, tarih })
+                    .done(function (hekimler) {
+                        const onceki = $hekim.val() || $hekim.data('secili');
+                        $hekim.empty().append('<option value="">-- Hekim seçiniz --</option>');
+                        $panel.empty();
+
+                        if (hekimler.length === 0) {
+                            $panel.html('<div class="alert alert-warning mb-0">Bu hizmeti veren hekim bulunamadı.</div>');
+                            return;
+                        }
+
+                        hekimler.forEach(function (h) {
+                            $hekim.append($('<option>').val(h.veterinerId).text(h.adSoyad));
+
+                            const $blok = $('<div class="mb-3">');
+                            $blok.append($('<div class="fw-semibold">').text(h.adSoyad));
+                            $blok.append($('<div class="small text-muted mb-1">').text(h.uzmanliklar.join(', ')));
+                            if (h.saatler.length === 0) {
+                                $blok.append('<div class="small text-danger">Bu gün için boş saat yok.</div>');
+                            } else {
+                                h.saatler.forEach(function (s) {
+                                    $('<button type="button" class="btn btn-sm btn-outline-success me-1 mb-1 saat-btn">')
+                                        .text(s).attr('data-hekim', h.veterinerId).attr('data-saat', s)
+                                        .on('click', () => saatSec(h.veterinerId, s))
+                                        .appendTo($blok);
+                                });
+                            }
+                            $panel.append($blok);
+                        });
+
+                        if (onceki && hekimler.some(h => h.veterinerId == onceki)) {
+                            $hekim.val(onceki);
+                        }
+                    })
+                    .fail(function () {
+                        $panel.html('<div class="alert alert-danger mb-0">Uygun saatler alınamadı.</div>');
+                    });
+            }
+
+            $hizmet.on('change', function () { hizmetBilgisiGoster(); uygunSaatleriGetir(); });
+            $tarih.on('change', uygunSaatleriGetir);
+            $(document).on('click', '.alternatif-saat', function () { $saat.val($(this).data('saat')); });
+
+            hizmetBilgisiGoster();
+            uygunSaatleriGetir();
+        });
+    </script>
+}
