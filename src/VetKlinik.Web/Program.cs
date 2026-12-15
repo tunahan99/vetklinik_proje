@@ -1,9 +1,11 @@
 using System.Globalization;
+using System.Text.Json.Serialization;
 using System.Text.Encodings.Web;
 using System.Text.Unicode;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.Extensions.WebEncoders;
+using Scalar.AspNetCore;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Web.Data;
 using VetKlinik.Web.Models;
@@ -14,13 +16,17 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlite(connectionString));
+    options.UseSqlite(connectionString, sqlite =>
+        // Birden fazla koleksiyon Include edildiğinde satır çoğalmasını önlemek için ayrı sorgular kullanılır
+        sqlite.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
 // Servis katmanı: iş kuralları burada; MVC, REST API ve MCP aynı servisleri kullanır.
 builder.Services.AddScoped<IEvcilHayvanServisi, EvcilHayvanServisi>();
 builder.Services.AddScoped<IFotografServisi, FotografServisi>();
 builder.Services.AddScoped<IRandevuServisi, RandevuServisi>();
+builder.Services.AddScoped<IVeterinerServisi, VeterinerServisi>();
+builder.Services.AddScoped<IRaporServisi, RaporServisi>();
 
 builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
     {
@@ -50,6 +56,27 @@ builder.Services.AddControllersWithViews(options =>
     m.SetNonPropertyAttemptedValueIsInvalidAccessor(deger => $"'{deger}' değeri geçerli değil.");
     m.SetUnknownValueIsInvalidAccessor(alan => $"{alan} için girilen değer geçerli değil.");
     m.SetNonPropertyValueMustBeANumberAccessor(() => "Bu alan sayı olmalıdır.");
+})
+.AddJsonOptions(options =>
+{
+    // REST API'de enum değerleri sayı yerine ad olarak döner (örn. "Bekliyor")
+    options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+});
+
+// REST API hata yanıtları RFC 7807 ProblemDetails biçiminde döner
+builder.Services.AddProblemDetails();
+
+// OpenAPI dokümanı (/openapi/v1.json) ve Scalar arayüzü (/scalar)
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer((doc, _, _) =>
+    {
+        doc.Info.Title = "VetKlinik REST API";
+        doc.Info.Description = "Veteriner Kliniği Randevu ve Hasta Takip Sistemi";
+        return Task.CompletedTask;
+    });
+    // Yalnızca /api ile başlayan uçlar dokümana dahil edilir
+    options.ShouldInclude = d => d.RelativePath?.StartsWith("api/") == true;
 });
 
 // Türkçe karakterlerin HTML çıktısında &#x...; yerine olduğu gibi yazılması için
@@ -60,6 +87,28 @@ builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/Identity/Account/Login";
     options.AccessDeniedPath = "/Identity/Account/AccessDenied";
+
+    // REST API isteklerinde giriş sayfasına yönlendirmek yerine 401 / 403 döndürülür
+    options.Events.OnRedirectToLogin = context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api"))
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return Task.CompletedTask;
+        }
+        context.Response.Redirect(context.RedirectUri);
+        return Task.CompletedTask;
+    };
+    options.Events.OnRedirectToAccessDenied = context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api"))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return Task.CompletedTask;
+        }
+        context.Response.Redirect(context.RedirectUri);
+        return Task.CompletedTask;
+    };
 });
 
 var app = builder.Build();
@@ -114,5 +163,11 @@ app.MapControllerRoute(
 
 app.MapRazorPages()
    .WithStaticAssets();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+    app.MapScalarApiReference(options => options.WithTitle("VetKlinik REST API"));
+}
 
 app.Run();

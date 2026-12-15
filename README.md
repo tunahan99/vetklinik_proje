@@ -122,7 +122,9 @@ VetKlinik.slnx
 src/VetKlinik.Web/
   Areas/Admin/          Admin paneli (Klinik, Hizmet, Veteriner yönetimi)
   Areas/Identity/       Türkçe kayıt / giriş sayfaları
-  Controllers/          Üye tarafı (Evcil Hayvan, Aşı Kaydı)
+  Controllers/          Üye tarafı (Evcil Hayvan, Aşı Kaydı, Randevu)
+  Controllers/Api/      REST API
+  Dtos/                 API veri transfer nesneleri
   Data/                 DbContext, migration'lar, başlangıç verisi
   Models/               Entity sınıfları ve enum'lar
   Services/             İş kuralları (MVC, REST API ve MCP ortak kullanır)
@@ -160,6 +162,120 @@ Bekliyor ──► Onaylandı ──► Tamamlandı (hekim muayene notu girer)
 - **Muayene notu:** Yalnızca randevunun hekimi, randevu saati geldikten sonra girer; ilk not girildiğinde randevu *Tamamlandı* olur.
 - Reddedilen ve iptal edilen randevular çakışma hesabından çıkar, saat tekrar boşa çıkar.
 - Veteriner hekimler giriş yaptığında **Veteriner Paneli**ne yönlendirilir: onay bekleyen talepler, bugünkü randevular, muayene notu bekleyenler ve önümüzdeki 7 gün.
+
+## REST API
+
+API controller'ları `Controllers/Api/` klasöründedir. Entity yerine `Dtos/` altındaki **DTO**'lar döndürülür; hatalar RFC 7807 **ProblemDetails** biçimindedir. İş kuralları MVC ekranlarıyla aynı servis katmanından gelir.
+
+Geliştirme ortamında etkileşimli dokümantasyon: **`/scalar`** (OpenAPI dokümanı: `/openapi/v1.json`).
+
+| Metot | Uç Nokta | Yetki | Açıklama | Kodlar |
+|-------|----------|-------|----------|--------|
+| GET | `/api/hizmetler` | Herkes | Hizmetler, süre ve ücretleri | 200 |
+| GET | `/api/veterinerler?uzmanlikId=&hizmetId=&arama=` | Herkes | Tüm hekimler (LINQ ile filtre) | 200 |
+| GET | `/api/veterinerler/{id}` | Herkes | Hekim detayı, hizmetleri, müsaitliği | 200, 404 |
+| GET | `/api/veterinerler/uygun?hizmetId=&tarih=` | Herkes | Belirli tarihte, seçilen hizmet için boş saati olan hekimler | 200, 400, 404 |
+| GET | `/api/evcilhayvanlar` | Giriş | Kullanıcının evcil hayvanları | 200, 401 |
+| GET | `/api/evcilhayvanlar/{id}/asilar` | Giriş | Aşı geçmişi ve yaklaşan aşılar | 200, 401, 404 |
+| GET | `/api/randevular?durum=` | Giriş | Kullanıcının randevuları | 200, 401 |
+| GET | `/api/randevular/{id}` | Giriş | Randevu detayı | 200, 401, 404 |
+| POST | `/api/randevular` | Üye | Randevu oluşturur (*Bekliyor*) | 201, 400, 401, 403 |
+| GET | `/api/raporlar/hizmetler?baslangic=&bitis=` | Admin | Hizmet türüne göre randevu sayısı ve ciro | 200, 400, 401, 403 |
+
+> API isteklerinde oturum yoksa giriş sayfasına yönlendirilmez, **401** döner; yetki yoksa **403** döner. Başka bir üyenin kaydı istendiğinde **404** döner.
+
+### Örnek: Randevu oluşturma
+
+```http
+POST /api/randevular
+Content-Type: application/json
+
+{
+  "evcilHayvanId": 1,
+  "hizmetId": 1,
+  "veterinerId": 1,
+  "baslangic": "2026-12-21T10:00:00",
+  "sahipNotu": "Kulağını kaşıyor"
+}
+```
+
+```http
+HTTP/1.1 201 Created
+Location: /api/randevular/1
+
+{
+  "id": 1,
+  "evcilHayvan": "Pamuk",
+  "hizmet": "Genel Muayene",
+  "veteriner": "Ayşe Yılmaz",
+  "baslangic": "2026-12-21T10:00:00",
+  "bitis": "2026-12-21T10:30:00",
+  "sureDakika": 30,
+  "ucret": 750,
+  "durum": "Bekliyor",
+  "sahipNotu": "Kulağını kaşıyor",
+  "redNedeni": null,
+  "muayeneNotu": null
+}
+```
+
+Aynı hekime 10:15'te ikinci bir randevu istenirse:
+
+```http
+HTTP/1.1 400 Bad Request
+Content-Type: application/problem+json
+
+{
+  "title": "Randevu oluşturulamadı",
+  "status": 400,
+  "detail": "Ayşe Yılmaz 10:00-10:30 saatleri arasında başka bir randevuda. Seçtiğiniz 10:15-10:45 aralığı bu randevuyla çakışıyor.",
+  "alternatifSaatler": ["09:00", "09:15", "09:30", "10:30", "10:45", "11:00", "..."]
+}
+```
+
+### Örnek: Aşı takvimi
+
+```http
+GET /api/evcilhayvanlar/1/asilar
+```
+
+```json
+{
+  "evcilHayvanId": 1,
+  "evcilHayvan": "Pamuk",
+  "gecmis": [
+    { "id": 2, "asiAdi": "Karma", "yapilmaTarihi": "2026-11-01", "sonrakiDozTarihi": "2027-11-01", "notlar": null },
+    { "id": 1, "asiAdi": "Kuduz", "yapilmaTarihi": "2025-12-20", "sonrakiDozTarihi": "2026-12-20", "notlar": null }
+  ],
+  "sonrakiDozlar": [
+    { "asiAdi": "Kuduz", "sonrakiDozTarihi": "2026-12-20", "kalanGun": 4, "durum": "Yaklasiyor" },
+    { "asiAdi": "Karma", "sonrakiDozTarihi": "2027-11-01", "kalanGun": 320, "durum": "Planlandi" }
+  ]
+}
+```
+
+### Örnek: Hizmet raporu (LINQ `GroupBy` / `Sum`)
+
+```http
+GET /api/raporlar/hizmetler?baslangic=2026-12-01&bitis=2026-12-31
+```
+
+```json
+{
+  "baslangic": "2026-12-01",
+  "bitis": "2026-12-31",
+  "toplamRandevu": 4,
+  "toplamGerceklesenCiro": 750,
+  "toplamBeklenenCiro": 1950,
+  "hizmetler": [
+    { "hizmetId": 1, "hizmet": "Genel Muayene", "toplamRandevu": 2, "bekleyen": 0, "onaylanan": 1, "tamamlanan": 1, "reddedilenVeIptal": 0, "gerceklesenCiro": 750, "beklenenCiro": 750 },
+    { "hizmetId": 2, "hizmet": "Aşı Uygulaması", "toplamRandevu": 1, "bekleyen": 0, "onaylanan": 0, "tamamlanan": 0, "reddedilenVeIptal": 1, "gerceklesenCiro": 0, "beklenenCiro": 0 },
+    { "hizmetId": 5, "hizmet": "Tıraş ve Bakım", "toplamRandevu": 1, "bekleyen": 0, "onaylanan": 1, "tamamlanan": 0, "reddedilenVeIptal": 0, "gerceklesenCiro": 0, "beklenenCiro": 1200 }
+  ]
+}
+```
+
+*Gerçekleşen ciro* tamamlanan randevuların, *beklenen ciro* onaylanmış veya onay bekleyen randevuların ücret toplamıdır. Gruplama ve toplama veritabanında (SQL `GROUP BY` / `SUM`) yapılır (`Services/RaporServisi.cs`).
 
 ## Çalıştırma
 
