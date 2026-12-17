@@ -1,13 +1,18 @@
 using System.Globalization;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Encodings.Web;
 using System.Text.Unicode;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.Extensions.WebEncoders;
+using ModelContextProtocol;
 using Scalar.AspNetCore;
 using Microsoft.EntityFrameworkCore;
+using VetKlinik.Web.Auth;
 using VetKlinik.Web.Data;
+using VetKlinik.Web.Mcp;
 using VetKlinik.Web.Models;
 using VetKlinik.Web.Services;
 
@@ -27,6 +32,7 @@ builder.Services.AddScoped<IFotografServisi, FotografServisi>();
 builder.Services.AddScoped<IRandevuServisi, RandevuServisi>();
 builder.Services.AddScoped<IVeterinerServisi, VeterinerServisi>();
 builder.Services.AddScoped<IRaporServisi, RaporServisi>();
+builder.Services.AddScoped<IApiAnahtariServisi, ApiAnahtariServisi>();
 
 builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
     {
@@ -44,6 +50,45 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
     })
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>();
+
+// Kimlik doğrulama: tarayıcıdan gelen isteklerde Identity çerezi,
+// "Authorization: Bearer vk_..." başlığı taşıyan isteklerde (MCP istemcileri, REST API) kişisel API anahtarı kullanılır.
+const string KarmaSema = "CerezVeyaApiAnahtari";
+builder.Services.AddAuthentication(options =>
+    {
+        options.DefaultScheme = KarmaSema;
+        options.DefaultAuthenticateScheme = KarmaSema;
+        options.DefaultChallengeScheme = KarmaSema;
+        options.DefaultForbidScheme = KarmaSema;
+    })
+    .AddPolicyScheme(KarmaSema, "Çerez veya API anahtarı", options =>
+        options.ForwardDefaultSelector = context =>
+            context.Request.Headers.Authorization.ToString().StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
+                ? ApiAnahtariKimlikDogrulama.SemaAdi
+                : IdentityConstants.ApplicationScheme)
+    .AddScheme<AuthenticationSchemeOptions, ApiAnahtariKimlikDogrulama>(ApiAnahtariKimlikDogrulama.SemaAdi, null);
+
+// MCP ucu yalnızca API anahtarıyla çağrılabilir (çerezle gelen tarayıcı istekleri kabul edilmez)
+builder.Services.AddAuthorization(options =>
+    options.AddPolicy("McpErisimi", policy => policy
+        .AddAuthenticationSchemes(ApiAnahtariKimlikDogrulama.SemaAdi)
+        .RequireAuthenticatedUser()));
+
+// MCP sunucusu (Streamable HTTP). Stateless: her istek bağımsızdır, sunucuda oturum tutulmaz.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddMcpServer(options =>
+    {
+        options.ServerInfo = new() { Name = "vetklinik", Title = "VetKlinik MCP Sunucusu", Version = "1.0.0" };
+        options.ServerInstructions =
+            "Veteriner kliniği randevu ve hasta takip sistemi. Randevu almak için önce hizmetleri_listele ile hizmetId'yi, " +
+            "uygun_saatler ile boş hekim ve saati bulun, sonra randevu_olustur aracını kullanın. Tarih biçimi yyyy-MM-dd, saat biçimi HH:mm.";
+    })
+    .WithHttpTransport(options => options.Stateless = true)
+    .WithTools<VetKlinikAraclari>(new JsonSerializerOptions(McpJsonUtilities.DefaultOptions)
+    {
+        // Türkçe karakterler \u00E7 gibi kaçışlarla değil olduğu gibi yazılır
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+    });
 builder.Services.AddControllersWithViews(options =>
 {
     // Model bağlama (binding) hata mesajlarının Türkçesi
@@ -163,6 +208,9 @@ app.MapControllerRoute(
 
 app.MapRazorPages()
    .WithStaticAssets();
+
+// MCP ucu: http://localhost:5224/mcp (Authorization: Bearer <API anahtarı>)
+app.MapMcp("/mcp").RequireAuthorization("McpErisimi");
 
 if (app.Environment.IsDevelopment())
 {

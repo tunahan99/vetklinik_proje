@@ -5,6 +5,7 @@ using VetKlinik.Web.Models.Enums;
 
 namespace VetKlinik.Web.Services;
 
+[System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter))]
 public enum AsiDurumu
 {
     Tamamlandi,   // Sonraki doz yok
@@ -117,10 +118,16 @@ public class EvcilHayvanServisi(ApplicationDbContext db) : IEvcilHayvanServisi
             .AsNoTracking()
             .FirstOrDefaultAsync(h => h.Id == id);
 
-    public Task<EvcilHayvan?> AdaGoreBulAsync(string ad, KullaniciKapsami kapsam) =>
-        Erisilebilir(kapsam)
-            .AsNoTracking()
-            .FirstOrDefaultAsync(h => h.Ad.ToLower() == ad.Trim().ToLower());
+    public async Task<EvcilHayvan?> AdaGoreBulAsync(string ad, KullaniciKapsami kapsam)
+    {
+        // SQLite'ın lower() fonksiyonu Türkçe karakterleri (Ç, Ş, İ...) dönüştürmediği için
+        // karşılaştırma bellekte Türkçe kültürle yapılır. Kullanıcının hayvan sayısı küçüktür.
+        var hayvanlar = await Erisilebilir(kapsam).AsNoTracking().ToListAsync();
+        return hayvanlar.FirstOrDefault(h =>
+            string.Compare(h.Ad, ad.Trim(), TurkceKultur, System.Globalization.CompareOptions.IgnoreCase) == 0);
+    }
+
+    private static readonly System.Globalization.CultureInfo TurkceKultur = new("tr-TR");
 
     public async Task EkleAsync(EvcilHayvan hayvan, KullaniciKapsami kapsam)
     {

@@ -15,6 +15,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<EvcilHayvan> EvcilHayvanlar => Set<EvcilHayvan>();
     public DbSet<AsiKaydi> AsiKayitlari => Set<AsiKaydi>();
     public DbSet<Randevu> Randevular => Set<Randevu>();
+    public DbSet<ApiAnahtari> ApiAnahtarlari => Set<ApiAnahtari>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -103,6 +104,17 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
             // Çakışma kontrolünde hekim + zaman aralığına göre sorgu yapılacak.
             e.HasIndex(r => new { r.VeterinerId, r.BaslangicZamani });
+        });
+
+        builder.Entity<ApiAnahtari>(e =>
+        {
+            e.HasOne(a => a.Kullanici)
+             .WithMany()
+             .HasForeignKey(a => a.KullaniciId)
+             .OnDelete(DeleteBehavior.Cascade);
+
+            // Gelen anahtarın özetiyle hızlı arama
+            e.HasIndex(a => a.AnahtarOzeti).IsUnique();
         });
 
         SeedData(builder);

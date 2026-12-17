@@ -53,6 +53,7 @@ erDiagram
     EvcilHayvan ||--o{ Randevu : ""
     Veteriner ||--o{ Randevu : ""
     Hizmet ||--o{ Randevu : ""
+    ApplicationUser ||--o{ ApiAnahtari : "kişisel anahtar"
 
     Klinik {
         int Id
@@ -109,6 +110,14 @@ erDiagram
         RandevuDurumu Durum
         string MuayeneNotu
     }
+    ApiAnahtari {
+        int Id
+        string KullaniciId
+        string Ad
+        string Onek
+        string AnahtarOzeti "SHA-256"
+        DateTime SonKullanimTarihi
+    }
 ```
 
 - **Randevu durumu:** Bekliyor → Onaylandı / Reddedildi → Tamamlandı (veya İptal Edildi)
@@ -122,9 +131,12 @@ VetKlinik.slnx
 src/VetKlinik.Web/
   Areas/Admin/          Admin paneli (Klinik, Hizmet, Veteriner yönetimi)
   Areas/Identity/       Türkçe kayıt / giriş sayfaları
+  Areas/Veteriner/      Veteriner paneli
+  Auth/                 API anahtarı ile kimlik doğrulama (Bearer)
   Controllers/          Üye tarafı (Evcil Hayvan, Aşı Kaydı, Randevu)
   Controllers/Api/      REST API
   Dtos/                 API veri transfer nesneleri
+  Mcp/                  MCP sunucusu araçları
   Data/                 DbContext, migration'lar, başlangıç verisi
   Models/               Entity sınıfları ve enum'lar
   Services/             İş kuralları (MVC, REST API ve MCP ortak kullanır)
@@ -183,6 +195,8 @@ Geliştirme ortamında etkileşimli dokümantasyon: **`/scalar`** (OpenAPI dokü
 | GET | `/api/raporlar/hizmetler?baslangic=&bitis=` | Admin | Hizmet türüne göre randevu sayısı ve ciro | 200, 400, 401, 403 |
 
 > API isteklerinde oturum yoksa giriş sayfasına yönlendirilmez, **401** döner; yetki yoksa **403** döner. Başka bir üyenin kaydı istendiğinde **404** döner.
+>
+> REST API tarayıcı oturumu (çerez) dışında kişisel API anahtarıyla da çağrılabilir: `Authorization: Bearer vk_...` (bkz. [MCP Sunucusu](#mcp-sunucusu)).
 
 ### Örnek: Randevu oluşturma
 
@@ -277,13 +291,128 @@ GET /api/raporlar/hizmetler?baslangic=2026-12-01&bitis=2026-12-31
 
 *Gerçekleşen ciro* tamamlanan randevuların, *beklenen ciro* onaylanmış veya onay bekleyen randevuların ücret toplamıdır. Gruplama ve toplama veritabanında (SQL `GROUP BY` / `SUM`) yapılır (`Services/RaporServisi.cs`).
 
+## MCP Sunucusu
+
+Uygulama, resmî C# SDK'sı (`ModelContextProtocol.AspNetCore`) ile bir **MCP (Model Context Protocol) sunucusu** da barındırır. Claude Desktop, VS Code veya MCP Inspector gibi bir MCP istemcisi bu sunucuya bağlanarak klinik verisini sorgulayabilir ve randevu oluşturabilir.
+
+- **Adres:** `http://localhost:5224/mcp` (Streamable HTTP, *stateless*)
+- **Kimlik doğrulama:** Kişisel API anahtarı, `Authorization: Bearer vk_...` başlığıyla
+- **Kod:** `Mcp/VetKlinikAraclari.cs` (araçlar), `Auth/ApiAnahtariKimlikDogrulama.cs` (Bearer doğrulama), `Services/ApiAnahtariServisi.cs`
+
+Araçlar REST API ve MVC ile **aynı servis katmanını** kullanır; bu yüzden randevu kuralları ve veri erişim sınırları üç arayüzde de aynıdır.
+
+### Araçlar
+
+| Araç | Tür | Parametreler | Açıklama |
+|------|-----|--------------|----------|
+| `hizmetleri_listele` | Okuma | – | Hizmetler, süre ve ücretleri (hizmetId burada bulunur) |
+| `evcil_hayvanlarim` | Okuma | – | Kullanıcının erişebildiği evcil hayvanlar |
+| `uygun_saatler` | Okuma | `hizmetId`, `tarih` (yyyy-MM-dd), `veterinerId?` | Seçilen gün ve hizmet için hekimlerin boş saatleri |
+| `asi_takvimi` | Okuma | `hayvanAdi` | Hayvanın aşı geçmişi ve sonraki dozları (Gecikti / Yaklaşıyor / Planlandı) |
+| `randevu_olustur` | **Yazma** | `hayvanAdi`, `hizmetId`, `veterinerId`, `tarih`, `saat` (HH:mm), `not?` | Randevu talebi oluşturur (*Bekliyor*); saat doluysa neden ve alternatif saatler döner |
+| `randevularim` | Okuma | `durum?` | Kullanıcının randevuları |
+
+Araçlar MCP açıklamalarıyla (`readOnlyHint`, `idempotentHint`) işaretlenmiştir; `randevu_olustur` veri yazan tek araçtır.
+
+### Güvenlik
+
+- Her kullanıcı **API Anahtarlarım** sayfasından (üst menü) kendi anahtarını oluşturur. Anahtar yalnızca oluşturulduğu anda bir kez gösterilir.
+- Veritabanında anahtarın kendisi değil, **SHA-256 özeti** saklanır. Anahtar silindiği anda o anahtarı kullanan istemcilerin erişimi kapanır.
+- MCP araçları anahtar sahibinin **rolü ve verisiyle** sınırlıdır: üye yalnızca kendi hayvanlarını ve randevularını görür, başka bir üyenin hayvanının adını yazsa bile "bulunamadı" yanıtı alır. Randevuyu yalnızca **Üye** rolü oluşturabilir.
+- `/mcp` ucu yalnızca API anahtarıyla çağrılabilir; anahtarsız veya geçersiz anahtarlı istekler **401** alır. Yeni anahtar yalnızca tarayıcı oturumuyla üretilebilir.
+
+### İstemci yapılandırması
+
+**VS Code** (`.vscode/mcp.json`):
+
+```json
+{
+  "servers": {
+    "vetklinik": {
+      "type": "http",
+      "url": "http://localhost:5224/mcp",
+      "headers": { "Authorization": "Bearer <API anahtarınız>" }
+    }
+  }
+}
+```
+
+**Claude Desktop** (`claude_desktop_config.json`, HTTP sunucusunu `mcp-remote` köprüsüyle bağlar):
+
+```json
+{
+  "mcpServers": {
+    "vetklinik": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "http://localhost:5224/mcp",
+               "--header", "Authorization:Bearer <API anahtarınız>"]
+    }
+  }
+}
+```
+
+**MCP Inspector** (komut satırı):
+
+```bash
+npx @modelcontextprotocol/inspector@0.17.2 --cli http://localhost:5224/mcp --transport http \
+  --header "Authorization: Bearer <API anahtarınız>" \
+  --method tools/call --tool-name uygun_saatler --tool-arg hizmetId=1 --tool-arg tarih=2026-12-21
+```
+
+### Örnek: `randevu_olustur` çağrısı
+
+İstek (JSON-RPC):
+
+```json
+{
+  "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+  "params": {
+    "name": "randevu_olustur",
+    "arguments": { "hayvanAdi": "Pamuk", "hizmetId": 1, "veterinerId": 1,
+                   "tarih": "2026-12-21", "saat": "10:00", "not": "MCP ile alındı" }
+  }
+}
+```
+
+Aracın döndürdüğü sonuç:
+
+```json
+{
+  "basarili": true,
+  "randevu": {
+    "id": 1,
+    "evcilHayvan": "Pamuk",
+    "hizmet": "Genel Muayene",
+    "veteriner": "Ayşe Yılmaz",
+    "baslangic": "2026-12-21T10:00:00",
+    "bitis": "2026-12-21T10:30:00",
+    "sureDakika": 30,
+    "ucret": 750,
+    "durum": "Bekliyor",
+    "sahipNotu": "MCP ile alındı",
+    "redNedeni": null,
+    "muayeneNotu": null
+  }
+}
+```
+
+Aynı hekime çakışan bir saat istendiğinde:
+
+```json
+{
+  "basarili": false,
+  "neden": "Ayşe Yılmaz 10:00-10:30 saatleri arasında başka bir randevuda. Seçtiğiniz 10:15-10:45 aralığı bu randevuyla çakışıyor.",
+  "alternatifSaatler": ["09:00", "09:15", "09:30", "10:30", "10:45", "11:00", "..."]
+}
+```
+
 ## Çalıştırma
 
 Gereksinim: [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
 
 ```bash
 cd src/VetKlinik.Web
-dotnet run
+dotnet run          # http://localhost:5224
 ```
 
 Veritabanı (SQLite) ilk çalıştırmada migration'lar uygulanarak proje klasöründe `vetklinik.db` olarak oluşturulur ve depoya eklenmez.
