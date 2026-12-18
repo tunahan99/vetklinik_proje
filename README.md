@@ -44,6 +44,19 @@ Uygulama ilk çalıştığında roller ve aşağıdaki hesaplar otomatik oluştu
 |-----|---------|-------|
 | Admin | b251210385@sakarya.edu.tr | sau |
 | Veteriner | veteriner@vetklinik.com | vet123 |
+| Veteriner | elif.demir@vetklinik.com | vet123 |
+| Veteriner | burak.sahin@vetklinik.com | vet123 |
+| Üye | uye@vetklinik.com | uye123 |
+
+Örnek veriler:
+
+| Hekim | Uzmanlık | Çalışma Saatleri |
+|-------|----------|------------------|
+| Ayşe Yılmaz | Küçük Hayvan, Dermatoloji | Pzt–Cum 09:00–17:00 |
+| Elif Demir | Egzotik Hayvan, Küçük Hayvan | Sal, Çar, Per, Cmt 10:00–18:00 |
+| Burak Şahin | Cerrahi, Diş Hekimliği, Dahiliye | Pzt, Çar, Cum 08:30–16:30 |
+
+Örnek üyenin (Can Arslan) iki evcil hayvanı vardır: **Fıstık** (Fransız Bulldog) ve **Duman** (Tekir kedi). Aşı kayıtları da eklidir; Fıstık'ın kuduz aşısı yaklaştığı için ana sayfada aşı hatırlatıcısı görünür.
 
 ## Veritabanı Modeli
 
@@ -154,7 +167,7 @@ src/VetKlinik.Web/
   ViewModels/           Form modelleri
   Views/                Razor görünümleri
   wwwroot/css/site.css  Sayfa düzeni, fotoğraflı bölümler ve hayvan animasyonları
-  wwwroot/img/          Ana sayfa ve tür görselleri
+  wwwroot/img/          Ana sayfa, tür ve örnek hayvan görselleri
   wwwroot/lib/          Bootstrap, Sketchy teması, jQuery
   wwwroot/js/site.js    Arayüz yardımcıları (çift gönderim engeli, karakter sayacı vb.)
 ```
