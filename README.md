@@ -1,5 +1,12 @@
 # VetKlinik – Veteriner Kliniği Randevu ve Hasta Takip Sistemi
 
+| | |
+|---|---|
+| **Öğrenci Numarası** | B251210385 |
+| **Ad Soyad** | Tunahan Salih Kostak |
+| **Ders Grubu** | 1. Öğretim B |
+| **GitHub** | https://github.com/tunahan99/vetklinik_proje |
+
 ## Proje Hakkında
 
 VetKlinik, Sakarya Üniversitesi Web Programlama dersi (2026-2027 Güz) kapsamında ASP.NET Core MVC ile geliştirilen bir veteriner kliniği randevu ve hasta takip sistemidir.
@@ -35,7 +42,7 @@ Uygulama ilk çalıştığında roller ve aşağıdaki hesaplar otomatik oluştu
 
 | Rol | E-posta | Şifre |
 |-----|---------|-------|
-| Admin | ogrencinumarasi@sakarya.edu.tr | sau |
+| Admin | b251210385@sakarya.edu.tr | sau |
 | Veteriner | veteriner@vetklinik.com | vet123 |
 
 ## Veritabanı Modeli
@@ -129,20 +136,27 @@ erDiagram
 ```
 VetKlinik.slnx
 docs/ekran-goruntuleri/  README ekran görüntüleri
+docs/ornek-fotograflar/  Fotoğraf yüklemeyi denemek için örnek hayvan fotoğrafları
 src/VetKlinik.Web/
   Areas/Admin/          Admin paneli (Klinik, Hizmet, Veteriner yönetimi)
   Areas/Identity/       Türkçe kayıt / giriş sayfaları
   Areas/Veteriner/      Veteriner paneli
   Auth/                 API anahtarı ile kimlik doğrulama (Bearer)
-  Controllers/          Üye tarafı (Evcil Hayvan, Aşı Kaydı, Randevu)
+  Controllers/          Üye tarafı (Evcil Hayvan, Aşı Kaydı, Randevu, Profil)
   Controllers/Api/      REST API
   Dtos/                 API veri transfer nesneleri
+  Helpers/              Para biçimi, SVG simgeler, hayvan yüzleri vb. yardımcılar
   Mcp/                  MCP sunucusu araçları
   Data/                 DbContext, migration'lar, başlangıç verisi
   Models/               Entity sınıfları ve enum'lar
   Services/             İş kuralları (MVC, REST API ve MCP ortak kullanır)
+  ViewComponents/       Sayfa altı klinik bilgisi
   ViewModels/           Form modelleri
   Views/                Razor görünümleri
+  wwwroot/css/site.css  Sayfa düzeni, fotoğraflı bölümler ve hayvan animasyonları
+  wwwroot/img/          Ana sayfa ve tür görselleri
+  wwwroot/lib/          Bootstrap, Sketchy teması, jQuery
+  wwwroot/js/site.js    Arayüz yardımcıları (çift gönderim engeli, karakter sayacı vb.)
 ```
 
 ### Yetkilendirme
@@ -174,7 +188,26 @@ Bekliyor ──► Onaylandı ──► Tamamlandı (hekim muayene notu girer)
 - **Onay / red:** Admin veya randevunun kendi veteriner hekimi. Başka bir hekim randevuyu göremez (404).
 - **Muayene notu:** Yalnızca randevunun hekimi, randevu saati geldikten sonra girer; ilk not girildiğinde randevu *Tamamlandı* olur.
 - Reddedilen ve iptal edilen randevular çakışma hesabından çıkar, saat tekrar boşa çıkar.
+- Randevu kaydını **kalıcı olarak silme** yalnızca Admin'e açıktır; üye iptal eder, hekim reddeder, böylece geçmiş kayıtlar korunur.
 - Veteriner hekimler giriş yaptığında **Veteriner Paneli**ne yönlendirilir: onay bekleyen talepler, bugünkü randevular, muayene notu bekleyenler ve önümüzdeki 7 gün.
+
+## Arayüz
+
+- **Tema:** [Bootswatch Sketchy](https://bootswatch.com/sketchy/) (Bootstrap 5, MIT lisansı). El çizimi kenarlıklar ve el yazısı yazı tipleriyle samimi bir görünüm sağlar. Sayfa düzeni (`wwwroot/css/site.css`) renkleri temadan (`--bs-primary` vb.) aldığı için tema tek bir dosya değiştirilerek değiştirilebilir.
+- **Hayvan görselleri:** Fotoğrafı yüklenmemiş evcil hayvanlarda türüne uygun temsili bir fotoğraf gösterilir (kedi, köpek, kuş, tavşan, kemirgen, sürüngen). Ana sayfa ve giriş sayfalarında da fotoğraflı bölümler vardır.
+- **Gülümseyen hayvanlar:** Evcil hayvan kartının üzerine gelindiğinde fotoğraf kıpırdar, köşeden türe özel el çizimi bir yüz çıkar; göz kırpar, gülümser, "Miyav!" / "Hav hav!" der ve kalpler uçuşur. Yüzler satır içi SVG olarak çizilir (`Helpers/HayvanYuzu.cs`), hareketler yalnızca CSS ile yapılır; "hareketi azalt" tercihi olan kullanıcılarda kapatılır.
+- **Ana sayfa:** Klinik bilgileri ve o anki açık/kapalı durumu, hizmetler ve hekimler veritabanından listelenir. Üye giriş yaptığında **sıradaki randevusu** ve 30 gün içinde yapılması gereken ya da geciken **aşı hatırlatıcıları** gösterilir; hizmet kartlarından o hizmet seçili olarak randevu formuna geçilir.
+- **Profilim:** Kullanıcı ad, soyad, telefon bilgisini ve şifresini değiştirebilir. Identity hata mesajları Türkçedir (`Auth/TurkceIdentityHatalari.cs`).
+- **Küçük kolaylıklar:** Aktif menü vurgusu, başarı mesajlarının kendiliğinden kapanması, form gönderilirken düğmenin kilitlenmesi (çift kayıt engeli), metin alanlarında karakter sayacı, sayfa başına dön düğmesi, Türkçe 404 / 403 / 500 sayfaları, mobil uyumlu menü.
+
+### Kullanılan hazır kaynaklar
+
+| Kaynak | Kullanıldığı yer | Lisans |
+|---|---|---|
+| [Bootswatch Sketchy 5.3.3](https://bootswatch.com/sketchy/) | Tema (`wwwroot/lib/bootswatch-sketchy/`) | MIT |
+| [Unsplash](https://unsplash.com) fotoğrafları | `wwwroot/img/`, `docs/ornek-fotograflar/` | [Unsplash Lisansı](https://unsplash.com/license) (ücretsiz kullanım) |
+
+`docs/ornek-fotograflar/` klasöründeki fotoğraflar, uygulamada evcil hayvan fotoğrafı yükleme özelliğini denemek içindir.
 
 ## REST API
 
@@ -352,6 +385,15 @@ Araçlar MCP açıklamalarıyla (`readOnlyHint`, `idempotentHint`) işaretlenmi�
 }
 ```
 
+**MCP Inspector** (arayüz): `npx @modelcontextprotocol/inspector@0.17.2` komutu tarayıcıda Inspector'ı açar.
+
+1. **Transport Type:** `Streamable HTTP`, **URL:** `http://localhost:5224/mcp`
+2. **Connection Type:** `Direct`. Tarayıcı sunucuya doğrudan bağlanır; geliştirme ortamında `/mcp` ucu yalnızca Inspector'ın adresine (`http://localhost:6274`) CORS izni verir.
+3. **Authentication → Custom Headers:** `Authorization` satırının değerine `Bearer <API anahtarınız>` yazılır ve soldaki anahtar düğmesi **açılır** (kapalıyken başlık gönderilmez).
+4. **Connect → Tools → List Tools**, ardından bir araç seçilip **Run Tool**.
+
+> Not: Inspector 0.17.2'nin `Via Proxy` modu, sunucunun olay akışı (SSE) biçimindeki yanıtlarını Node.js 24 ile iletirken çökebiliyor ("Controller is already closed"). Bu nedenle `Direct` modu önerilir.
+
 **MCP Inspector** (komut satırı):
 
 ```bash
@@ -397,7 +439,9 @@ Aracın döndürdüğü sonuç:
 }
 ```
 
-<!-- MCP istemcisinden yapılan çağrının ekran görüntüsü: docs/ekran-goruntuleri/14-mcp-istemci.png -->
+**MCP Inspector'dan `asi_takvimi` çağrısı** (bağlantı, araç listesi ve sonuç):
+
+![MCP Inspector ile asi_takvimi çağrısı](docs/ekran-goruntuleri/14-mcp-istemci.png)
 
 Aynı hekime çakışan bir saat istendiğinde:
 
@@ -421,6 +465,10 @@ Ana sayfadaki hizmetler ve hekimler veritabanından listelenir. Butonlar kullan�
 
 ![Giriş](docs/ekran-goruntuleri/02-giris.png)
 
+Üye giriş yaptığında ana sayfada sıradaki randevusunu ve aşı hatırlatıcılarını görür:
+
+![Üye ana sayfası](docs/ekran-goruntuleri/15-uye-ana-sayfa.png)
+
 ### Admin
 
 Admin panelinde özet kartlar ve seçilen tarih aralığı için hizmet raporu (LINQ `GroupBy` / `Sum`) yer alır.
@@ -437,6 +485,10 @@ Hekim detayında uzmanlıklar, verdiği hizmetler ve haftalık müsaitlik saatle
 
 ![Aşı takvimi](docs/ekran-goruntuleri/06-asi-takvimi.png)
 
+Kartın üzerine gelindiğinde hayvan gülümser:
+
+![Hayvan kartı animasyonu](docs/ekran-goruntuleri/17-hayvan-animasyonu.gif)
+
 ### Üye: randevu alma
 
 Hizmet ve tarih seçildiğinde hekimlerin boş saatleri jQuery ile (AJAX) getirilir.
@@ -448,6 +500,8 @@ Dolu bir saat seçildiğinde çakışma nedeni ve aynı gün için uygun saatler
 ![Randevu çakışması](docs/ekran-goruntuleri/08-randevu-cakisma.png)
 
 ![Randevularım](docs/ekran-goruntuleri/09-randevularim.png)
+
+![Profilim](docs/ekran-goruntuleri/16-profil.png)
 
 ### Veteriner paneli
 

@@ -1,6 +1,31 @@
-﻿@{
+@{
     ViewData["Title"] = "Gizlilik Politikası";
 }
-<h1>@ViewData["Title"]</h1>
 
-<p>Sisteme kaydedilen kişisel bilgiler ve evcil hayvan kayıtları yalnızca randevu ve hasta takibi amacıyla kullanılır.</p>
+<div class="mx-auto" style="max-width: 48rem">
+    <h1 class="h3 mb-3">@ViewData["Title"]</h1>
+    <p class="lead">
+        Sisteme kaydedilen kişisel bilgiler ve evcil hayvan kayıtları yalnızca randevu ve hasta takibi amacıyla kullanılır.
+    </p>
+
+    <div class="card shadow-sm">
+        <div class="card-body d-grid gap-3">
+            <div>
+                <h2 class="h6 fw-bold mb-1">Hangi bilgileri tutuyoruz?</h2>
+                <p class="mb-0 text-muted">Ad, soyad, e-posta ve telefon; evcil hayvanların tür, ırk, doğum tarihi, kilo, fotoğraf ve aşı bilgileri; randevu ve muayene kayıtları.</p>
+            </div>
+            <div>
+                <h2 class="h6 fw-bold mb-1">Bu bilgileri kim görebilir?</h2>
+                <p class="mb-0 text-muted">Hayvan sahibi yalnızca kendi kayıtlarını görür. Veteriner hekim yalnızca kendisine alınan randevuları görür. Klinik yöneticisi tüm kayıtlara erişebilir.</p>
+            </div>
+            <div>
+                <h2 class="h6 fw-bold mb-1">Şifre ve API anahtarları</h2>
+                <p class="mb-0 text-muted">Şifreler ve kişisel API anahtarları açık metin olarak saklanmaz; yalnızca özetleri (hash) tutulur. Bir anahtarı istediğiniz zaman silerek erişimini kapatabilirsiniz.</p>
+            </div>
+            <div>
+                <h2 class="h6 fw-bold mb-1">Bilgilerimi nasıl güncellerim?</h2>
+                <p class="mb-0 text-muted">Oturum açtıktan sonra sağ üstteki menüden <strong>Profilim</strong> sayfasına giderek bilgilerinizi ve şifrenizi değiştirebilirsiniz.</p>
+            </div>
+        </div>
+    </div>
+</div>

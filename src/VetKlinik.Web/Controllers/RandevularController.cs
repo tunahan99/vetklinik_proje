@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Web.Data;
@@ -28,12 +28,13 @@ public class RandevularController(
     }
 
     [Authorize(Roles = Roller.Uye)]
-    public async Task<IActionResult> Create(int? hayvanId)
+    public async Task<IActionResult> Create(int? hayvanId, int? hizmetId)
     {
         await FormListeleriniHazirlaAsync();
         return View(new RandevuFormViewModel
         {
             EvcilHayvanId = hayvanId,
+            HizmetId = hizmetId,
             Tarih = DateOnly.FromDateTime(DateTime.Today.AddDays(1))
         });
     }
@@ -106,6 +107,22 @@ public class RandevularController(
         }
 
         return SonucaGoreYonlendir(await randevuServisi.ReddetAsync(id, redNedeni, User.Kapsam()), id, "Randevu reddedildi.", donusUrl);
+    }
+
+    // Kalıcı silme (yalnızca Admin). Üye iptal eder, hekim reddeder; kayıt silinmez.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = Roller.Admin)]
+    public async Task<IActionResult> Sil(int id)
+    {
+        var sonuc = await randevuServisi.SilAsync(id, User.Kapsam());
+        if (sonuc.Bulunamadi)
+        {
+            return NotFound();
+        }
+
+        TempData["Basari"] = "Randevu kaydı silindi.";
+        return RedirectToAction(nameof(Index));
     }
 
     // Muayene notu girme / güncelleme (yalnızca randevunun hekimi)

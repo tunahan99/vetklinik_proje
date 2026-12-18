@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -86,13 +86,15 @@ public class RegisterModel(
             return LocalRedirect(returnUrl);
         }
 
-        foreach (var hata in sonuc.Errors)
+        // Kullanıcı adı e-posta ile aynı olduğundan "kullanıcı adı alınmış" ve "e-posta alınmış"
+        // hataları birlikte gelir; tek mesaj gösterilir. Diğer mesajlar TurkceIdentityHatalari'ndan gelir.
+        var mesajlar = sonuc.Errors
+            .Select(hata => hata.Code is "DuplicateUserName" or "DuplicateEmail"
+                ? "Bu e-posta adresi ile kayıtlı bir hesap zaten var."
+                : hata.Description)
+            .Distinct();
+        foreach (var mesaj in mesajlar)
         {
-            var mesaj = hata.Code switch
-            {
-                "DuplicateUserName" or "DuplicateEmail" => "Bu e-posta adresi ile kayıtlı bir hesap zaten var.",
-                _ => hata.Description
-            };
             ModelState.AddModelError(string.Empty, mesaj);
         }
 

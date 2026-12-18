@@ -9,7 +9,7 @@
     <h1 class="h3 mb-0">@ViewData["Title"]</h1>
     @if (User.IsInRole(Roller.Uye))
     {
-        <a asp-action="Create" class="btn btn-success">+ Yeni Evcil Hayvan</a>
+        <a asp-action="Create" class="btn btn-primary">+ Yeni Evcil Hayvan</a>
     }
 </div>
 
@@ -23,7 +23,7 @@
         </select>
     </div>
     <div class="col-auto">
-        <button type="submit" class="btn btn-outline-success">Filtrele</button>
+        <button type="submit" class="btn btn-outline-primary">Filtrele</button>
         @if (ViewBag.Arama is not null || ViewBag.Tur is not null)
         {
             <a asp-action="Index" class="btn btn-link">Temizle</a>
@@ -37,7 +37,7 @@
         <p class="lead">Kayıtlı evcil hayvan bulunamadı.</p>
         @if (User.IsInRole(Roller.Uye))
         {
-            <a asp-action="Create" class="btn btn-success">İlk evcil hayvanınızı ekleyin</a>
+            <a asp-action="Create" class="btn btn-primary">İlk evcil hayvanınızı ekleyin</a>
         }
     </div>
 }

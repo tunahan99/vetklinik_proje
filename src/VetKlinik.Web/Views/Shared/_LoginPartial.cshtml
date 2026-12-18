@@ -1,30 +1,44 @@
-﻿@using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.Identity
 @inject SignInManager<ApplicationUser> SignInManager
 @inject UserManager<ApplicationUser> UserManager
 
-<ul class="navbar-nav">
+<ul class="navbar-nav align-items-lg-center gap-lg-1 mb-2 mb-lg-0">
 @if (SignInManager.IsSignedIn(User))
 {
     var kullanici = await UserManager.GetUserAsync(User);
-    <li class="nav-item">
-        <a class="nav-link" asp-area="Identity" asp-page="/Account/Manage/Index" title="@User.Identity?.Name">Merhaba, @(kullanici?.AdSoyad ?? User.Identity?.Name)</a>
-    </li>
-    <li class="nav-item">
-        <a class="nav-link" asp-area="" asp-controller="ApiAnahtarlari" asp-action="Index" title="MCP ve REST API için kişisel anahtarlar">API Anahtarlarım</a>
-    </li>
-    <li class="nav-item">
-        <form class="form-inline" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })">
-            <button type="submit" class="nav-link btn btn-link">Çıkış Yap</button>
-        </form>
+    var adSoyad = kullanici?.AdSoyad ?? User.Identity?.Name ?? "";
+    var basHarfler = kullanici is null
+        ? adSoyad[..Math.Min(1, adSoyad.Length)].ToUpper()
+        : $"{kullanici.Ad[..Math.Min(1, kullanici.Ad.Length)]}{kullanici.Soyad[..Math.Min(1, kullanici.Soyad.Length)]}".ToUpper();
+    var rol = User.IsInRole(Roller.Admin) ? "Yönetici" : User.IsInRole(Roller.Veteriner) ? "Veteriner Hekim" : "Üye";
+
+    <li class="nav-item dropdown">
+        <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="@User.Identity?.Name">
+            <span class="vk-avatar">@basHarfler</span>
+            <span class="lh-sm">
+                <span class="d-block">@adSoyad</span>
+                <span class="d-block small opacity-75 fw-normal">@rol</span>
+            </span>
+        </a>
+        <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" asp-area="" asp-controller="Profil" asp-action="Index">@Ikon.Svg("kullanici", 16) Profilim</a></li>
+            <li><a class="dropdown-item" asp-area="" asp-controller="ApiAnahtarlari" asp-action="Index" title="MCP ve REST API için kişisel anahtarlar">@Ikon.Svg("anahtar", 16) API Anahtarlarım</a></li>
+            <li><hr class="dropdown-divider" /></li>
+            <li>
+                <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })" method="post">
+                    <button type="submit" class="dropdown-item text-danger">@Ikon.Svg("cikis", 16) Çıkış Yap</button>
+                </form>
+            </li>
+        </ul>
     </li>
 }
 else
 {
     <li class="nav-item">
-        <a class="nav-link" asp-area="Identity" asp-page="/Account/Register">Üye Ol</a>
-    </li>
-    <li class="nav-item">
         <a class="nav-link" asp-area="Identity" asp-page="/Account/Login">Giriş Yap</a>
+    </li>
+    <li class="nav-item ms-lg-1">
+        <a class="btn btn-light btn-sm px-3" asp-area="Identity" asp-page="/Account/Register">Üye Ol</a>
     </li>
 }
 </ul>

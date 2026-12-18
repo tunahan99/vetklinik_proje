@@ -26,7 +26,7 @@ public static class VeriTohumlayici
         }
 
         // Admin hesabı (bilgiler appsettings.json -> AdminHesabi)
-        var adminEmail = config["AdminHesabi:Email"] ?? "ogrencinumarasi@sakarya.edu.tr";
+        var adminEmail = config["AdminHesabi:Email"] ?? "b251210385@sakarya.edu.tr";
         var adminSifre = config["AdminHesabi:Sifre"] ?? "sau";
         await KullaniciOlusturAsync(userManager, adminEmail, adminSifre, "Sistem", "Yöneticisi", Roller.Admin);
 

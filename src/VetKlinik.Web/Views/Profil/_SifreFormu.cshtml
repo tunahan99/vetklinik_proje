@@ -1,0 +1,21 @@
+@model SifreDegistirViewModel
+
+<form asp-action="SifreDegistir" method="post">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+    <div class="mb-3">
+        <label asp-for="MevcutSifre" class="form-label"></label>
+        <input asp-for="MevcutSifre" class="form-control" autocomplete="current-password" />
+        <span asp-validation-for="MevcutSifre" class="text-danger small"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="YeniSifre" class="form-label"></label>
+        <input asp-for="YeniSifre" class="form-control" autocomplete="new-password" />
+        <span asp-validation-for="YeniSifre" class="text-danger small"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="YeniSifreTekrar" class="form-label"></label>
+        <input asp-for="YeniSifreTekrar" class="form-control" autocomplete="new-password" />
+        <span asp-validation-for="YeniSifreTekrar" class="text-danger small"></span>
+    </div>
+    <button type="submit" class="btn btn-outline-primary">Şifreyi Değiştir</button>
+</form>

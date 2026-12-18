@@ -1,0 +1,65 @@
+@model ProfilViewModel
+@{
+    ViewData["Title"] = "Profilim";
+    var sifreFormu = (SifreDegistirViewModel)ViewBag.SifreFormu;
+    var sifreSekmesi = ViewBag.SifreSekmesi is true;
+    // Doğrulama hatasıyla geri dönüldüğünde ad / soyad boş olabilir
+    static string Bas(string? metin) => string.IsNullOrEmpty(metin) ? "" : metin[..1];
+    var basHarfler = (Bas(Model.Ad) + Bas(Model.Soyad)).ToUpper();
+}
+
+<div class="d-flex align-items-center gap-3 mb-4">
+    <span class="vk-avatar buyuk">@basHarfler</span>
+    <div>
+        <h1 class="h3 mb-0">@ViewData["Title"]</h1>
+        <div class="text-muted small">@Model.Email · @string.Join(", ", Model.Roller.Select(r => r switch { Roller.Admin => "Yönetici", Roller.Veteriner => "Veteriner Hekim", _ => "Üye" }))</div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header fw-semibold">Kişisel Bilgiler</div>
+            <div class="card-body">
+                <form asp-action="Index" method="post">
+                    <div class="row">
+                        <div class="col-sm-6 mb-3">
+                            <label asp-for="Ad" class="form-label"></label>
+                            <input asp-for="Ad" class="form-control" autocomplete="given-name" />
+                            <span asp-validation-for="Ad" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-6 mb-3">
+                            <label asp-for="Soyad" class="form-label"></label>
+                            <input asp-for="Soyad" class="form-control" autocomplete="family-name" />
+                            <span asp-validation-for="Soyad" class="text-danger small"></span>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="eposta">E-posta</label>
+                        <input id="eposta" class="form-control" value="@Model.Email" disabled />
+                        <div class="form-text">E-posta adresi giriş için kullanıldığından değiştirilemez.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Telefon" class="form-label"></label>
+                        <input asp-for="Telefon" class="form-control" autocomplete="tel" placeholder="05xx xxx xx xx" />
+                        <span asp-validation-for="Telefon" class="text-danger small"></span>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Bilgileri Kaydet</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100 @(sifreSekmesi ? "border-warning" : "")" id="sifre">
+            <div class="card-header fw-semibold">Şifre Değiştir</div>
+            <div class="card-body">
+                <partial name="_SifreFormu" model="sifreFormu" />
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

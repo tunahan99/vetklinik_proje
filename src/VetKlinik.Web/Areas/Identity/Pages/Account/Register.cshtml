@@ -1,15 +1,17 @@
-@page
+﻿@page
 @model RegisterModel
 @{
     ViewData["Title"] = "Üye Ol";
 }
 
 <div class="row justify-content-center">
-    <div class="col-md-6 col-lg-5">
-        <div class="card shadow-sm">
-            <div class="card-body p-4">
-                <h1 class="h3 mb-3 text-center">@ViewData["Title"]</h1>
-                <p class="text-muted text-center">Evcil hayvanlarınızı kaydetmek ve randevu almak için hesap oluşturun.</p>
+    <div class="col-xl-10">
+        <div class="card shadow-sm hesap-kart">
+            <div class="row g-0">
+            <partial name="_HesapYanPanel" />
+            <div class="col-md-7 card-body p-4 p-lg-5">
+                <h1 class="h3 mb-2">@ViewData["Title"]</h1>
+                <p class="text-muted">Evcil hayvanlarınızı kaydetmek ve randevu almak için hesap oluşturun.</p>
 
                 <form id="registerForm" asp-route-returnUrl="@Model.ReturnUrl" method="post">
                     <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
@@ -46,12 +48,13 @@
                         <input asp-for="Input.ConfirmPassword" class="form-control" autocomplete="new-password" />
                         <span asp-validation-for="Input.ConfirmPassword" class="text-danger small"></span>
                     </div>
-                    <button type="submit" class="btn btn-success w-100">Üye Ol</button>
+                    <button type="submit" class="btn btn-primary w-100">Üye Ol</button>
                 </form>
 
                 <p class="text-center mt-3 mb-0">
                     Zaten hesabınız var mı? <a asp-page="./Login" asp-route-returnUrl="@Model.ReturnUrl">Giriş yapın</a>
                 </p>
+            </div>
             </div>
         </div>
     </div>

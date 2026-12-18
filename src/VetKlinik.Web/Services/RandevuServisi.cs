@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using VetKlinik.Web.Data;
 using VetKlinik.Web.Models;
 using VetKlinik.Web.Models.Enums;
@@ -50,6 +50,7 @@ public interface IRandevuServisi
     Task<IslemSonucu> OnaylaAsync(int id, KullaniciKapsami kapsam);
     Task<IslemSonucu> ReddetAsync(int id, string? neden, KullaniciKapsami kapsam);
     Task<IslemSonucu> MuayeneNotuKaydetAsync(int id, string muayeneNotu, KullaniciKapsami kapsam);
+    Task<IslemSonucu> SilAsync(int id, KullaniciKapsami kapsam);
     bool OnaylayabilirMi(Randevu randevu, KullaniciKapsami kapsam);
     bool MuayeneNotuGirebilirMi(Randevu randevu, KullaniciKapsami kapsam);
 }
@@ -444,6 +445,25 @@ public class RandevuServisi(ApplicationDbContext db) : IRandevuServisi
             default:
                 return IslemSonucu.Basarisiz("Muayene notu yalnızca onaylanmış veya tamamlanmış randevulara girilebilir.");
         }
+    }
+
+    // Kalıcı silme yalnızca yöneticiye açıktır; üye ve hekim için iptal / red kullanılır.
+    public async Task<IslemSonucu> SilAsync(int id, KullaniciKapsami kapsam)
+    {
+        if (!kapsam.Yonetici)
+        {
+            return IslemSonucu.Yok;
+        }
+
+        var randevu = await db.Randevular.FindAsync(id);
+        if (randevu is null)
+        {
+            return IslemSonucu.Yok;
+        }
+
+        db.Randevular.Remove(randevu);
+        await db.SaveChangesAsync();
+        return IslemSonucu.Tamam;
     }
 
     private async Task<IslemSonucu> DurumDegistirAsync(Randevu randevu, RandevuDurumu yeniDurum)

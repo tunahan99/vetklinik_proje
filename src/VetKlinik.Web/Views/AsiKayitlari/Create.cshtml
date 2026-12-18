@@ -10,7 +10,7 @@
     <div class="col-lg-6">
         <form asp-action="Create" method="post">
             <partial name="_Form" model="Model" />
-            <button type="submit" class="btn btn-success">Kaydet</button>
+            <button type="submit" class="btn btn-primary">Kaydet</button>
             <a asp-controller="EvcilHayvanlar" asp-action="Details" asp-route-id="@Model.EvcilHayvanId" class="btn btn-outline-secondary">Vazgeç</a>
         </form>
     </div>

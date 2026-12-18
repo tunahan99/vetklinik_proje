@@ -1,10 +1,32 @@
 @model EvcilHayvan
-@* Fotoğraf varsa resmi, yoksa hayvanın adının baş harfini gösterir *@
-@if (!string.IsNullOrEmpty(Model.FotografYolu))
-{
-    <img src="@Model.FotografYolu" alt="@Model.Ad" class="card-img-top hayvan-foto" />
+@*
+    Fotoğraf yüklenmişse o gösterilir; yoksa hayvanın türüne uygun temsili bir görsel kullanılır.
+    Fare üzerine gelince fotoğraf kıpırdar, köşeden gülümseyen çizgi film bir yüz ve konuşma balonu çıkar (site.css → .hayvan-kutu).
+*@
+@{
+    var temsili = string.IsNullOrEmpty(Model.FotografYolu);
+    var dosya = Model.Tur switch
+    {
+        HayvanTuru.Kedi => "kedi",
+        HayvanTuru.Kopek => "kopek",
+        HayvanTuru.Kus => "kus",
+        HayvanTuru.Tavsan => "tavsan",
+        HayvanTuru.Kemirgen => "kemirgen",
+        HayvanTuru.Surungen => "surungen",
+        _ => "diger"
+    };
+    var kaynak = temsili ? Url.Content($"~/img/turler/{dosya}.jpg") : Model.FotografYolu;
 }
-else
-{
-    <div class="card-img-top hayvan-foto-yok d-flex align-items-center justify-content-center">@Model.Ad[..1].ToUpper()</div>
-}
+<div class="hayvan-kutu card-img-top">
+    <img src="@kaynak" alt="@(temsili ? $"{EnumMetinleri.Goster(Model.Tur)} (temsili görsel)" : Model.Ad)"
+         class="hayvan-foto @(temsili ? "hayvan-foto-temsili" : "")" loading="lazy" />
+    @if (temsili)
+    {
+        <span class="badge text-bg-dark bg-opacity-75 position-absolute top-0 end-0 m-2 fw-normal">Temsili görsel</span>
+    }
+    <div class="hayvan-tepki" aria-hidden="true">
+        @HayvanYuzu.Svg(Model.Tur)
+        <span class="hayvan-ses">@HayvanYuzu.Ses(Model.Tur)</span>
+        <span class="kalp k1">♥</span><span class="kalp k2">♥</span><span class="kalp k3">♥</span>
+    </div>
+</div>

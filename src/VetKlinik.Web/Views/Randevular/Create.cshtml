@@ -86,7 +86,7 @@
                 <span asp-validation-for="SahipNotu" class="text-danger small"></span>
             </div>
 
-            <button type="submit" class="btn btn-success">Randevu Talebi Oluştur</button>
+            <button type="submit" class="btn btn-primary">Randevu Talebi Oluştur</button>
             <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
             <p class="small text-muted mt-2 mb-0">Randevunuz "Bekliyor" durumunda oluşturulur, veteriner hekim veya yönetici onayladığında kesinleşir.</p>
         </div>
@@ -149,7 +149,7 @@
                                 $blok.append('<div class="small text-danger">Bu gün için boş saat yok.</div>');
                             } else {
                                 h.saatler.forEach(function (s) {
-                                    $('<button type="button" class="btn btn-sm btn-outline-success me-1 mb-1 saat-btn">')
+                                    $('<button type="button" class="btn btn-sm btn-outline-primary me-1 mb-1 saat-btn">')
                                         .text(s).attr('data-hekim', h.veterinerId).attr('data-saat', s)
                                         .on('click', () => saatSec(h.veterinerId, s))
                                         .appendTo($blok);

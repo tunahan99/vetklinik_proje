@@ -1,4 +1,4 @@
-@{
+﻿@{
     ViewData["Title"] = "Admin Paneli";
     var kartlar = new (string Baslik, object? Deger, string Renk, string? Adres)[]
     {
@@ -16,11 +16,11 @@
     @foreach (var kart in kartlar)
     {
         <div class="col-6 col-md-4 col-xl">
-            <div class="card border-@kart.Renk h-100">
-                <div class="card-body text-center">
-                    <div class="display-6 fw-bold text-@kart.Renk">@kart.Deger</div>
-                    <div class="text-muted">@kart.Baslik</div>
-                    <a href="@kart.Adres" class="stretched-link small">Yönet</a>
+            <div class="card shadow-sm kart-hover h-100" style="border-left: 4px solid rgb(var(--bs-@(kart.Renk)-rgb))">
+                <div class="card-body">
+                    <div class="text-muted small fw-semibold text-uppercase">@kart.Baslik</div>
+                    <div class="display-6 fw-bold">@kart.Deger</div>
+                    <a href="@kart.Adres" class="stretched-link small text-decoration-none">Yönet →</a>
                 </div>
             </div>
         </div>
@@ -37,7 +37,7 @@
             <input type="date" name="baslangic" value="@rapor.Baslangic.ToString("yyyy-MM-dd")" class="form-control form-control-sm" style="width:auto" aria-label="Başlangıç tarihi" />
             <span>–</span>
             <input type="date" name="bitis" value="@rapor.Bitis.ToString("yyyy-MM-dd")" class="form-control form-control-sm" style="width:auto" aria-label="Bitiş tarihi" />
-            <button class="btn btn-sm btn-success">Göster</button>
+            <button class="btn btn-sm btn-primary">Göster</button>
         </form>
     </div>
     @if (rapor.Hizmetler.Count == 0)

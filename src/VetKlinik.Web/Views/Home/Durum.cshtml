@@ -10,9 +10,14 @@
     ViewData["Title"] = baslik;
 }
 
-<div class="text-center py-5">
-    <div class="display-1 fw-bold text-success">@kod</div>
+<div class="text-center py-5 mx-auto" style="max-width: 34rem">
+    <div class="durum-kod mb-2">
+        @kod.ToString()[..1]@Ikon.Svg("pati", 88)@kod.ToString()[2..]
+    </div>
     <h1 class="h3">@baslik</h1>
-    <p class="text-muted">@aciklama</p>
-    <a class="btn btn-success" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfaya Dön</a>
+    <p class="text-muted mb-4">@aciklama</p>
+    <div class="d-flex justify-content-center gap-2">
+        <a class="btn btn-primary" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfaya Dön</a>
+        <button type="button" class="btn btn-outline-secondary" onclick="history.back()">Geri Git</button>
+    </div>
 </div>

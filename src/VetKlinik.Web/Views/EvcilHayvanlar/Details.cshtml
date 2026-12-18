@@ -1,4 +1,4 @@
-@model AsiTakvimi
+﻿@model AsiTakvimi
 @{
     var h = Model.Hayvan;
     ViewData["Title"] = h.Ad;
@@ -11,7 +11,7 @@
     <div>
         @if (h.SahipId == kapsam.KullaniciId)
         {
-            <a asp-controller="Randevular" asp-action="Create" asp-route-hayvanId="@h.Id" class="btn btn-success">Randevu Al</a>
+            <a asp-controller="Randevular" asp-action="Create" asp-route-hayvanId="@h.Id" class="btn btn-primary">Randevu Al</a>
         }
         @if (duzenleyebilir)
         {
@@ -25,14 +25,7 @@
 <div class="row g-4">
     <div class="col-lg-4">
         <div class="card">
-            @if (!string.IsNullOrEmpty(h.FotografYolu))
-            {
-                <img src="@h.FotografYolu" alt="@h.Ad" class="card-img-top hayvan-foto-buyuk" />
-            }
-            else
-            {
-                <partial name="_Foto" model="h" />
-            }
+            <div class="hayvan-buyuk"><partial name="_Foto" model="h" /></div>
             <div class="card-body">
                 <dl class="row mb-0">
                     <dt class="col-5">Türü</dt>
@@ -92,7 +85,7 @@
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <span class="fw-semibold">Aşı Geçmişi</span>
-                <a asp-controller="AsiKayitlari" asp-action="Create" asp-route-hayvanId="@h.Id" class="btn btn-sm btn-success">+ Aşı Kaydı Ekle</a>
+                <a asp-controller="AsiKayitlari" asp-action="Create" asp-route-hayvanId="@h.Id" class="btn btn-sm btn-primary">+ Aşı Kaydı Ekle</a>
             </div>
             <div class="card-body p-0">
                 <table class="table table-hover align-middle mb-0">

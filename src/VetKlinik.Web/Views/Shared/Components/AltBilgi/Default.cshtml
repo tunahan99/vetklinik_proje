@@ -1,0 +1,49 @@
+@model Klinik?
+
+<footer class="vk-altbilgi bg-dark text-white" data-bs-theme="dark">
+    <div class="container py-4 py-md-5">
+        <div class="row g-4">
+            <div class="col-md-5">
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <span class="vk-logo">@Ikon.Svg("pati", 20)</span>
+                    <span class="h5 mb-0 text-white">VetKlinik</span>
+                </div>
+                <p class="mb-0">
+                    Evcil dostlarınızın aşı takvimi, muayene geçmişi ve randevuları tek bir yerde.
+                </p>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="fw-bold text-white mb-2">Bağlantılar</div>
+                <ul class="list-unstyled mb-0 d-grid gap-1">
+                    <li><a asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a></li>
+                    <li><a asp-area="" asp-controller="Randevular" asp-action="Create">Randevu Al</a></li>
+                    <li><a asp-area="" asp-controller="Home" asp-action="Privacy">Gizlilik</a></li>
+                </ul>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="fw-bold text-white mb-2">İletişim</div>
+                @if (Model is null)
+                {
+                    <p class="mb-0">Klinik bilgisi henüz girilmedi.</p>
+                }
+                else
+                {
+                    <ul class="list-unstyled mb-0 d-grid gap-2">
+                        <li class="d-flex gap-2">@Ikon.Svg("konum", 16)<span>@Model.Adres</span></li>
+                        @if (!string.IsNullOrEmpty(Model.Telefon))
+                        {
+                            <li class="d-flex gap-2">@Ikon.Svg("telefon", 16)<a href="tel:@Model.Telefon.Replace(" ", "")">@Model.Telefon</a></li>
+                        }
+                        <li class="d-flex gap-2">@Ikon.Svg("saat", 16)<span>@Model.AcilisSaati.ToString("HH:mm") – @Model.KapanisSaati.ToString("HH:mm")</span></li>
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="border-top border-secondary-subtle small">
+        <div class="container py-3 d-flex flex-wrap justify-content-between gap-2">
+            <span>&copy; @DateTime.Today.Year VetKlinik · Veteriner Kliniği Randevu ve Hasta Takip Sistemi</span>
+            <span>Sakarya Üniversitesi · Web Programlama</span>
+        </div>
+    </div>
+</footer>

@@ -1,9 +1,10 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Web.Data;
 using VetKlinik.Web.Models;
+using VetKlinik.Web.Models.Enums;
 using VetKlinik.Web.Services;
 using VetKlinik.Web.ViewModels;
 
@@ -19,7 +20,49 @@ public class HomeController(ApplicationDbContext db, IVeterinerServisi veteriner
             Hizmetler = await db.Hizmetler.AsNoTracking().OrderBy(h => h.Ucret).ToListAsync(),
             Veterinerler = await veterinerServisi.ListeleAsync()
         };
+
+        if (User.IsInRole(Roller.Uye))
+        {
+            await UyeOzetiniDoldurAsync(model, User.Kapsam().KullaniciId);
+        }
+
         return View(model);
+    }
+
+    // Üyenin ana sayfada gördüğü özet: sıradaki randevu ve 30 gün içindeki / geciken aşılar.
+    // Sorgular yalnızca oturumdaki kullanıcının hayvanlarıyla sınırlıdır.
+    private async Task UyeOzetiniDoldurAsync(AnaSayfaViewModel model, string kullaniciId)
+    {
+        var simdi = DateTime.Now;
+        model.SiradakiRandevu = await db.Randevular
+            .AsNoTracking()
+            .Include(r => r.EvcilHayvan)
+            .Include(r => r.Hizmet)
+            .Include(r => r.Veteriner)
+            .Where(r => r.EvcilHayvan!.SahipId == kullaniciId
+                        && r.BaslangicZamani > simdi
+                        && (r.Durum == RandevuDurumu.Bekliyor || r.Durum == RandevuDurumu.Onaylandi))
+            .OrderBy(r => r.BaslangicZamani)
+            .FirstOrDefaultAsync();
+
+        var kayitlar = await db.AsiKayitlari
+            .AsNoTracking()
+            .Where(a => a.EvcilHayvan!.SahipId == kullaniciId)
+            .Select(a => new { a.EvcilHayvanId, HayvanAdi = a.EvcilHayvan!.Ad, a.AsiAdi, a.YapilmaTarihi, a.SonrakiDozTarihi })
+            .ToListAsync();
+
+        // Her hayvanın her aşısı için yalnızca en son doz dikkate alınır
+        var bugun = DateOnly.FromDateTime(simdi);
+        model.YaklasanAsilar = kayitlar
+            .GroupBy(a => (a.EvcilHayvanId, Ad: a.AsiAdi.Trim().ToLower()))
+            .Select(g => g.OrderByDescending(a => a.YapilmaTarihi).First())
+            .Where(a => a.SonrakiDozTarihi.HasValue)
+            .Select(a => new YaklasanAsi(a.EvcilHayvanId, a.HayvanAdi, a.AsiAdi, a.SonrakiDozTarihi!.Value,
+                AsiDurumlari.Hesapla(a.SonrakiDozTarihi, bugun)))
+            .Where(a => a.Durum is AsiDurumu.Gecikti or AsiDurumu.Yaklasiyor)
+            .OrderBy(a => a.Tarih)
+            .Take(5)
+            .ToList();
     }
 
     public IActionResult Privacy()

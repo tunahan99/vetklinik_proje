@@ -1,53 +1,64 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="tr">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - VetKlinik</title>
+    <meta name="description" content="Veteriner kliniği randevu ve hasta takip sistemi" />
+    <title>@ViewData["Title"] · VetKlinik</title>
+    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
     <script type="importmap"></script>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootswatch-sketchy/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/VetKlinik.Web.styles.css" asp-append-version="true" />
 </head>
+@{
+    // Menüde bulunulan bölümü vurgulamak için geçerli alan ve controller
+    var alan = ViewContext.RouteData.Values["area"]?.ToString() ?? "";
+    var denetleyici = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    string Aktif(string a, string c) =>
+        string.Equals(alan, a, StringComparison.OrdinalIgnoreCase) && string.Equals(denetleyici, c, StringComparison.OrdinalIgnoreCase)
+            ? "active" : "";
+}
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-dark bg-success border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand fw-bold" asp-area="" asp-controller="Home" asp-action="Index">VetKlinik</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
+    <a class="visually-hidden-focusable position-absolute top-0 start-0 m-2 btn btn-sm btn-light" href="#icerik">İçeriğe geç</a>
+    <header class="sticky-top">
+        <nav class="navbar navbar-expand-lg bg-primary vk-menu py-2" data-bs-theme="dark">
+            <div class="container">
+                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">
+                    <span class="vk-logo">@Ikon.Svg("pati", 20)</span>
+                    VetKlinik
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#anaMenu" aria-controls="anaMenu"
                         aria-expanded="false" aria-label="Menüyü aç/kapat">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
+                <div class="collapse navbar-collapse" id="anaMenu">
+                    <ul class="navbar-nav me-auto gap-lg-1 mt-2 mt-lg-0">
                         <li class="nav-item">
-                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
+                            <a class="nav-link @Aktif("", "Home")" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Privacy">Gizlilik</a>
-                        </li>
-                        @if (User.IsInRole(VetKlinik.Web.Models.Roller.Uye))
+                        @if (User.IsInRole(Roller.Uye))
                         {
                             <li class="nav-item">
-                                <a class="nav-link" asp-area="" asp-controller="EvcilHayvanlar" asp-action="Index">Evcil Hayvanlarım</a>
+                                <a class="nav-link @Aktif("", "EvcilHayvanlar")@Aktif("", "AsiKayitlari")" asp-area="" asp-controller="EvcilHayvanlar" asp-action="Index">Evcil Hayvanlarım</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link" asp-area="" asp-controller="Randevular" asp-action="Index">Randevularım</a>
+                                <a class="nav-link @Aktif("", "Randevular")" asp-area="" asp-controller="Randevular" asp-action="Index">Randevularım</a>
                             </li>
                         }
-                        @if (User.IsInRole(VetKlinik.Web.Models.Roller.Veteriner))
+                        @if (User.IsInRole(Roller.Veteriner))
                         {
                             <li class="nav-item">
-                                <a class="nav-link" asp-area="Veteriner" asp-controller="Panel" asp-action="Index">Veteriner Paneli</a>
+                                <a class="nav-link @Aktif("Veteriner", "Panel")" asp-area="Veteriner" asp-controller="Panel" asp-action="Index">Veteriner Paneli</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link" asp-area="" asp-controller="Randevular" asp-action="Index">Randevularım</a>
+                                <a class="nav-link @Aktif("", "Randevular")" asp-area="" asp-controller="Randevular" asp-action="Index">Randevularım</a>
                             </li>
                         }
-                        @if (User.IsInRole(VetKlinik.Web.Models.Roller.Admin))
+                        @if (User.IsInRole(Roller.Admin))
                         {
                             <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Yönetim</a>
+                                <a class="nav-link dropdown-toggle @(alan == "Admin" ? "active" : "")" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Yönetim</a>
                                 <ul class="dropdown-menu">
                                     <li><a class="dropdown-item" asp-area="Admin" asp-controller="Panel" asp-action="Index">Admin Paneli</a></li>
                                     <li><hr class="dropdown-divider" /></li>
@@ -65,18 +76,16 @@
             </div>
         </nav>
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            <partial name="_Mesajlar" />
-            @RenderBody()
-        </main>
-    </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - VetKlinik Randevu ve Hasta Takip Sistemi - <a asp-area="" asp-controller="Home" asp-action="Privacy">Gizlilik</a>
-        </div>
-    </footer>
+    <main role="main" id="icerik" class="container pt-4 pb-3">
+        <partial name="_Mesajlar" />
+        @RenderBody()
+    </main>
+
+    @await Component.InvokeAsync("AltBilgi")
+
+    <button type="button" class="yukari-cik" aria-label="Sayfanın başına dön">@Ikon.Svg("yukari", 20)</button>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

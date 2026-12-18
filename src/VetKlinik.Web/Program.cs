@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Encodings.Web;
@@ -49,6 +49,7 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
         options.Password.RequiredUniqueChars = 1;
     })
     .AddRoles<IdentityRole>()
+    .AddErrorDescriber<VetKlinik.Web.Auth.TurkceIdentityHatalari>()
     .AddEntityFrameworkStores<ApplicationDbContext>();
 
 // Kimlik doğrulama: tarayıcıdan gelen isteklerde Identity çerezi,
@@ -156,6 +157,15 @@ builder.Services.ConfigureApplicationCookie(options =>
     };
 });
 
+// MCP Inspector "Direct" bağlantı modunda tarayıcıdan doğrudan /mcp ucuna istek atar.
+// Bunun için yalnızca geliştirme ortamında ve yalnızca Inspector'ın adresine CORS izni verilir.
+builder.Services.AddCors(options => options.AddPolicy("McpInspector", politika => politika
+    .WithOrigins(builder.Configuration.GetSection("McpInspector:Adresler").Get<string[]>()
+                 ?? ["http://localhost:6274", "http://127.0.0.1:6274"])
+    .WithMethods("GET", "POST", "DELETE")
+    .WithHeaders("authorization", "content-type", "accept", "mcp-protocol-version", "mcp-session-id", "last-event-id")
+    .WithExposedHeaders("mcp-session-id", "www-authenticate")));
+
 var app = builder.Build();
 
 // Veritabanını güncelle, rolleri ve varsayılan hesapları oluştur.
@@ -194,6 +204,8 @@ app.UseRequestLocalization(new RequestLocalizationOptions
 
 app.UseRouting();
 
+app.UseCors();
+
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -213,7 +225,24 @@ app.MapRazorPages()
    .WithStaticAssets();
 
 // MCP ucu: http://localhost:5224/mcp (Authorization: Bearer <API anahtarı>)
-app.MapMcp("/mcp").RequireAuthorization("McpErisimi");
+var mcpUcu = app.MapMcp("/mcp").RequireAuthorization("McpErisimi");
+
+// Stateless modda sunucudan istemciye ayrı bir bildirim akışı (GET) ve oturum kapatma (DELETE) yoktur.
+// MCP belirtimine göre bu durumda 405 dönülmelidir; MCP Inspector gibi istemciler 405'i
+// "akış desteklenmiyor" olarak anlayıp yalnızca POST ile devam eder (404 dönülürse bağlantı hatası sayılır).
+var mcpGetDelete = app.MapMethods("/mcp", ["GET", "DELETE"], (HttpContext http) =>
+    {
+        http.Response.Headers.Allow = "POST";
+        return Results.StatusCode(StatusCodes.Status405MethodNotAllowed);
+    })
+    .RequireAuthorization("McpErisimi")
+    .ExcludeFromDescription();
+
+if (app.Environment.IsDevelopment())
+{
+    mcpUcu.RequireCors("McpInspector");
+    mcpGetDelete.RequireCors("McpInspector");
+}
 
 if (app.Environment.IsDevelopment())
 {

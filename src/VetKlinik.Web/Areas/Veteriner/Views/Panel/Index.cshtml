@@ -1,4 +1,4 @@
-@model VetKlinik.Web.Areas.VeterinerPaneli.Controllers.PanelOzeti
+﻿@model VetKlinik.Web.Areas.VeterinerPaneli.Controllers.PanelOzeti
 @{
     ViewData["Title"] = "Veteriner Paneli";
     var donus = Url.Action("Index", "Panel", new { area = "Veteriner" });
@@ -31,10 +31,10 @@
     })
     {
         <div class="col-6 col-md-3">
-            <div class="card border-@renk h-100">
-                <div class="card-body text-center">
-                    <div class="display-6 fw-bold text-@renk">@sayi</div>
-                    <div class="text-muted small">@baslik</div>
+            <div class="card shadow-sm h-100" style="border-left: 4px solid rgb(var(--bs-@(renk)-rgb))">
+                <div class="card-body">
+                    <div class="text-muted small fw-semibold text-uppercase">@baslik</div>
+                    <div class="display-6 fw-bold">@sayi</div>
                 </div>
             </div>
         </div>
