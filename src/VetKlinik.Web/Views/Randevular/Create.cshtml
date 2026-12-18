@@ -51,7 +51,7 @@
                     <option value="">-- Seçiniz --</option>
                     @foreach (var h in hizmetler)
                     {
-                        <option value="@h.Id" data-sure="@h.SureDakika" data-ucret="@h.Ucret.ToString("N2")" selected="@(h.Id == Model.HizmetId)">@h.Ad</option>
+                        <option value="@h.Id" data-sure="@h.SureDakika" data-ucret="@ParaBicimi.Goster(h.Ucret)" selected="@(h.Id == Model.HizmetId)">@h.Ad</option>
                     }
                 </select>
                 <div id="hizmetBilgi" class="form-text"></div>
@@ -111,7 +111,7 @@
 
             function hizmetBilgisiGoster() {
                 const $s = $hizmet.find(':selected');
-                $('#hizmetBilgi').text($s.val() ? `Süre: ${$s.data('sure')} dk · Ücret: ${$s.data('ucret')} ₺` : '');
+                $('#hizmetBilgi').text($s.val() ? `Süre: ${$s.data('sure')} dk · Ücret: ${$s.data('ucret')}` : '');
             }
 
             function saatSec(veterinerId, saat) {

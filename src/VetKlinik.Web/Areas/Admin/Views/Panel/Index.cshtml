@@ -26,3 +26,69 @@
         </div>
     }
 </div>
+
+@{
+    var rapor = (VetKlinik.Web.Dtos.HizmetRaporuDto)ViewBag.Rapor;
+}
+<div class="card mt-4">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="fw-semibold">Hizmet Raporu</span>
+        <form method="get" class="d-flex flex-wrap gap-2 align-items-center">
+            <input type="date" name="baslangic" value="@rapor.Baslangic.ToString("yyyy-MM-dd")" class="form-control form-control-sm" style="width:auto" aria-label="Başlangıç tarihi" />
+            <span>–</span>
+            <input type="date" name="bitis" value="@rapor.Bitis.ToString("yyyy-MM-dd")" class="form-control form-control-sm" style="width:auto" aria-label="Bitiş tarihi" />
+            <button class="btn btn-sm btn-success">Göster</button>
+        </form>
+    </div>
+    @if (rapor.Hizmetler.Count == 0)
+    {
+        <div class="card-body text-muted">Seçilen tarih aralığında randevu bulunmuyor.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-sm mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th>Hizmet</th>
+                        <th class="text-end">Toplam</th>
+                        <th class="text-end">Bekleyen</th>
+                        <th class="text-end">Onaylanan</th>
+                        <th class="text-end">Tamamlanan</th>
+                        <th class="text-end">Red / İptal</th>
+                        <th class="text-end">Gerçekleşen Ciro</th>
+                        <th class="text-end">Beklenen Ciro</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in rapor.Hizmetler)
+                    {
+                        <tr>
+                            <td>@s.Hizmet</td>
+                            <td class="text-end">@s.ToplamRandevu</td>
+                            <td class="text-end">@s.Bekleyen</td>
+                            <td class="text-end">@s.Onaylanan</td>
+                            <td class="text-end">@s.Tamamlanan</td>
+                            <td class="text-end">@s.ReddedilenVeIptal</td>
+                            <td class="text-end">@ParaBicimi.Goster(s.GerceklesenCiro)</td>
+                            <td class="text-end">@ParaBicimi.Goster(s.BeklenenCiro)</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot class="fw-semibold">
+                    <tr>
+                        <td>Toplam</td>
+                        <td class="text-end">@rapor.ToplamRandevu</td>
+                        <td colspan="4"></td>
+                        <td class="text-end">@ParaBicimi.Goster(rapor.ToplamGerceklesenCiro)</td>
+                        <td class="text-end">@ParaBicimi.Goster(rapor.ToplamBeklenenCiro)</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    }
+    <div class="card-footer small text-muted">
+        Gerçekleşen ciro tamamlanan randevuların, beklenen ciro onaylanmış veya onay bekleyen randevuların ücret toplamıdır.
+        Aynı veri REST API'de <code>GET /api/raporlar/hizmetler</code> ucundan alınabilir.
+    </div>
+</div>

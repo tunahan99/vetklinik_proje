@@ -71,7 +71,7 @@ public sealed class RandevuOlusturDto
     [Required(ErrorMessage = "Baslangic zorunludur (örn. 2026-12-21T10:00).")]
     public DateTime? Baslangic { get; set; }
 
-    [StringLength(500)]
+    [StringLength(500, ErrorMessage = "{0} en fazla {1} karakter olabilir.")]
     public string? SahipNotu { get; set; }
 }
 

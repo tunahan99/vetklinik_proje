@@ -128,6 +128,7 @@ erDiagram
 
 ```
 VetKlinik.slnx
+docs/ekran-goruntuleri/  README ekran görüntüleri
 src/VetKlinik.Web/
   Areas/Admin/          Admin paneli (Klinik, Hizmet, Veteriner yönetimi)
   Areas/Identity/       Türkçe kayıt / giriş sayfaları
@@ -396,6 +397,8 @@ Aracın döndürdüğü sonuç:
 }
 ```
 
+<!-- MCP istemcisinden yapılan çağrının ekran görüntüsü: docs/ekran-goruntuleri/14-mcp-istemci.png -->
+
 Aynı hekime çakışan bir saat istendiğinde:
 
 ```json
@@ -405,6 +408,58 @@ Aynı hekime çakışan bir saat istendiğinde:
   "alternatifSaatler": ["09:00", "09:15", "09:30", "10:30", "10:45", "11:00", "..."]
 }
 ```
+
+## Ekran Görüntüleri
+
+Ekran görüntüleri örnek verilerle alınmıştır (üye: Zeynep Demir; hekimler: Ayşe Yılmaz, Mehmet Kaya).
+
+### Ana sayfa ve giriş
+
+Ana sayfadaki hizmetler ve hekimler veritabanından listelenir. Butonlar kullanıcının rolüne göre değişir.
+
+![Ana sayfa](docs/ekran-goruntuleri/01-ana-sayfa.png)
+
+![Giriş](docs/ekran-goruntuleri/02-giris.png)
+
+### Admin
+
+Admin panelinde özet kartlar ve seçilen tarih aralığı için hizmet raporu (LINQ `GroupBy` / `Sum`) yer alır.
+
+![Admin paneli](docs/ekran-goruntuleri/03-admin-paneli.png)
+
+Hekim detayında uzmanlıklar, verdiği hizmetler ve haftalık müsaitlik saatleri yönetilir.
+
+![Veteriner detay ve müsaitlik](docs/ekran-goruntuleri/04-admin-veteriner-detay.png)
+
+### Üye: evcil hayvanlar ve aşı takvimi
+
+![Evcil hayvanlarım](docs/ekran-goruntuleri/05-evcil-hayvanlarim.png)
+
+![Aşı takvimi](docs/ekran-goruntuleri/06-asi-takvimi.png)
+
+### Üye: randevu alma
+
+Hizmet ve tarih seçildiğinde hekimlerin boş saatleri jQuery ile (AJAX) getirilir.
+
+![Randevu al](docs/ekran-goruntuleri/07-randevu-al.png)
+
+Dolu bir saat seçildiğinde çakışma nedeni ve aynı gün için uygun saatler gösterilir.
+
+![Randevu çakışması](docs/ekran-goruntuleri/08-randevu-cakisma.png)
+
+![Randevularım](docs/ekran-goruntuleri/09-randevularim.png)
+
+### Veteriner paneli
+
+![Veteriner paneli](docs/ekran-goruntuleri/10-veteriner-paneli.png)
+
+### API anahtarı, REST API dokümantasyonu ve hata sayfası
+
+![API anahtarlarım](docs/ekran-goruntuleri/11-api-anahtarlari.png)
+
+![Scalar REST API dokümantasyonu](docs/ekran-goruntuleri/12-rest-api-scalar.png)
+
+![404 sayfası](docs/ekran-goruntuleri/13-hata-404.png)
 
 ## Çalıştırma
 

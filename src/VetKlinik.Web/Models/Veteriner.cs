@@ -7,17 +7,17 @@ public class Veteriner
     public int Id { get; set; }
 
     [Required(ErrorMessage = "Ad zorunludur.")]
-    [StringLength(50)]
+    [StringLength(50, ErrorMessage = "{0} en fazla {1} karakter olabilir.")]
     [Display(Name = "Ad")]
     public string Ad { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Soyad zorunludur.")]
-    [StringLength(50)]
+    [StringLength(50, ErrorMessage = "{0} en fazla {1} karakter olabilir.")]
     [Display(Name = "Soyad")]
     public string Soyad { get; set; } = string.Empty;
 
     [Phone(ErrorMessage = "Geçerli bir telefon numarası giriniz.")]
-    [StringLength(20)]
+    [StringLength(20, ErrorMessage = "{0} en fazla {1} karakter olabilir.")]
     [Display(Name = "Telefon")]
     public string? Telefon { get; set; }
 

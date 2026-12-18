@@ -37,7 +37,7 @@
                 </td>
                 <td>@h.Klinik?.Ad</td>
                 <td class="text-end">@h.SureDakika dk</td>
-                <td class="text-end">@h.Ucret.ToString("N2") ₺</td>
+                <td class="text-end">@ParaBicimi.Goster(h.Ucret)</td>
                 <td class="text-center">@h.Veterinerler.Count</td>
                 <td class="text-end text-nowrap">
                     <a asp-action="Edit" asp-route-id="@h.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>

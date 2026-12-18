@@ -57,7 +57,7 @@
                 }
                 <td>@r.Hizmet?.Ad</td>
                 <td>@r.Veteriner?.AdSoyad</td>
-                <td class="text-end text-nowrap">@r.Ucret.ToString("N2") ₺</td>
+                <td class="text-end text-nowrap">@ParaBicimi.Goster(r.Ucret)</td>
                 <td><partial name="_DurumRozeti" model="r.Durum" /></td>
                 <td class="text-end">
                     @if (r.Durum == RandevuDurumu.Bekliyor && RandevuServisi.OnaylayabilirMi(r, kapsam))

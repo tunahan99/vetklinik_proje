@@ -30,7 +30,7 @@
                     <dt class="col-sm-4">Hizmet</dt>
                     <dd class="col-sm-8">@Model.Hizmet?.Ad</dd>
                     <dt class="col-sm-4">Ücret</dt>
-                    <dd class="col-sm-8">@Model.Ucret.ToString("N2") ₺</dd>
+                    <dd class="col-sm-8">@ParaBicimi.Goster(Model.Ucret)</dd>
                     <dt class="col-sm-4">Veteriner Hekim</dt>
                     <dd class="col-sm-8">@Model.Veteriner?.AdSoyad</dd>
                     <dt class="col-sm-4">Klinik</dt>

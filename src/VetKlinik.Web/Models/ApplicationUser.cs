@@ -5,11 +5,11 @@ namespace VetKlinik.Web.Models;
 
 public class ApplicationUser : IdentityUser
 {
-    [Required, StringLength(50)]
+    [Required(ErrorMessage = "{0} zorunludur."), StringLength(50, ErrorMessage = "{0} en fazla {1} karakter olabilir.")]
     [Display(Name = "Ad")]
     public string Ad { get; set; } = string.Empty;
 
-    [Required, StringLength(50)]
+    [Required(ErrorMessage = "{0} zorunludur."), StringLength(50, ErrorMessage = "{0} en fazla {1} karakter olabilir.")]
     [Display(Name = "Soyad")]
     public string Soyad { get; set; } = string.Empty;
 

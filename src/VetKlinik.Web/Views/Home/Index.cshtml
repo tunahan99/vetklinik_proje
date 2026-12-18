@@ -1,11 +1,102 @@
-﻿@{
+@model AnaSayfaViewModel
+@{
     ViewData["Title"] = "Ana Sayfa";
+    var girisYapti = User.Identity?.IsAuthenticated == true;
 }
 
-<div class="text-center py-5">
-    <h1 class="display-5 fw-bold">VetKlinik</h1>
-    <p class="lead">Veteriner Kliniği Randevu ve Hasta Takip Sistemi</p>
-    <p class="text-muted">
-        Evcil hayvanlarınızı kaydedin, aşı takvimini takip edin ve uygun veteriner hekimden kolayca randevu alın.
-    </p>
+<section class="ana-sayfa-giris rounded-3 p-4 p-md-5 mb-4 text-white">
+    <div class="row align-items-center">
+        <div class="col-lg-8">
+            <h1 class="display-6 fw-bold">@(Model.Klinik?.Ad ?? "VetKlinik")</h1>
+            <p class="lead mb-3">Veteriner Kliniği Randevu ve Hasta Takip Sistemi</p>
+            <p class="mb-4">
+                Evcil hayvanlarınızı kaydedin, aşı takvimini takip edin ve uygun veteriner hekimden
+                boş saatleri görerek randevu alın.
+            </p>
+            @if (!girisYapti)
+            {
+                <a class="btn btn-light btn-lg me-2" asp-area="Identity" asp-page="/Account/Register">Üye Ol</a>
+                <a class="btn btn-outline-light btn-lg" asp-area="Identity" asp-page="/Account/Login">Giriş Yap</a>
+            }
+            else if (User.IsInRole(Roller.Uye))
+            {
+                <a class="btn btn-light btn-lg me-2" asp-controller="Randevular" asp-action="Create">Randevu Al</a>
+                <a class="btn btn-outline-light btn-lg" asp-controller="EvcilHayvanlar" asp-action="Index">Evcil Hayvanlarım</a>
+            }
+            else if (User.IsInRole(Roller.Veteriner))
+            {
+                <a class="btn btn-light btn-lg" asp-area="Veteriner" asp-controller="Panel" asp-action="Index">Veteriner Paneli</a>
+            }
+            else if (User.IsInRole(Roller.Admin))
+            {
+                <a class="btn btn-light btn-lg" asp-area="Admin" asp-controller="Panel" asp-action="Index">Admin Paneli</a>
+            }
+        </div>
+        @if (Model.Klinik is not null)
+        {
+            <div class="col-lg-4 mt-4 mt-lg-0">
+                <div class="bg-white text-dark rounded-3 p-3 small">
+                    <div class="fw-semibold mb-1">Çalışma Saatleri</div>
+                    <div>@Model.Klinik.AcilisSaati.ToString("HH:mm") – @Model.Klinik.KapanisSaati.ToString("HH:mm")</div>
+                    <div class="fw-semibold mt-2 mb-1">Adres</div>
+                    <div>@Model.Klinik.Adres</div>
+                    @if (!string.IsNullOrEmpty(Model.Klinik.Telefon))
+                    {
+                        <div class="fw-semibold mt-2 mb-1">Telefon</div>
+                        <div>@Model.Klinik.Telefon</div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</section>
+
+<h2 class="h4 mb-3">Hizmetlerimiz</h2>
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3 mb-5">
+    @foreach (var h in Model.Hizmetler)
+    {
+        <div class="col">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h3 class="h6 card-title">@h.Ad</h3>
+                    @if (!string.IsNullOrEmpty(h.Aciklama))
+                    {
+                        <p class="card-text small text-muted">@h.Aciklama</p>
+                    }
+                </div>
+                <div class="card-footer bg-transparent d-flex justify-content-between small">
+                    <span>@h.SureDakika dakika</span>
+                    <span class="fw-semibold text-success">@ParaBicimi.Goster(h.Ucret)</span>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<h2 class="h4 mb-3">Veteriner Hekimlerimiz</h2>
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3 mb-4">
+    @foreach (var v in Model.Veterinerler)
+    {
+        <div class="col">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body d-flex">
+                    <div class="hekim-avatar me-3">@v.Ad[..1]@v.Soyad[..1]</div>
+                    <div>
+                        <h3 class="h6 mb-1">Vet. Hekim @v.AdSoyad</h3>
+                        <div class="mb-2">
+                            @foreach (var u in v.Uzmanliklar.OrderBy(u => u.Ad))
+                            {
+                                <span class="badge text-bg-light border me-1">@u.Ad</span>
+                            }
+                        </div>
+                        <div class="small text-muted">@string.Join(", ", v.Hizmetler.OrderBy(x => x.Ad).Select(x => x.Ad))</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    @if (Model.Veterinerler.Count == 0)
+    {
+        <p class="text-muted">Henüz hekim kaydı yok.</p>
+    }
 </div>

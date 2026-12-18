@@ -14,7 +14,7 @@
             <dt class="col-sm-4">Klinik</dt>
             <dd class="col-sm-8">@Model.Klinik?.Ad</dd>
             <dt class="col-sm-4">Süre / Ücret</dt>
-            <dd class="col-sm-8">@Model.SureDakika dk / @Model.Ucret.ToString("N2") ₺</dd>
+            <dd class="col-sm-8">@Model.SureDakika dk / @ParaBicimi.Goster(Model.Ucret)</dd>
             <dt class="col-sm-4">Randevu Sayısı</dt>
             <dd class="col-sm-8">@randevuSayisi</dd>
         </dl>

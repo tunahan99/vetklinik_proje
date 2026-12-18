@@ -173,6 +173,9 @@ else
     app.UseHsts();
 }
 
+// 404 / 403 gibi gövdesiz durum kodlarında Türkçe bilgi sayfası gösterilir
+app.UseStatusCodePagesWithReExecute("/Home/Durum/{0}");
+
 app.UseHttpsRedirection();
 // Türkçe kültür kullanılır; ancak ondalık ayırıcı nokta yapılır.
 // Böylece "750.50" gibi değerler hem jQuery doğrulamasında hem model binding'de aynı şekilde yorumlanır.

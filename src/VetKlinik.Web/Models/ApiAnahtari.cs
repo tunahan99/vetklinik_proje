@@ -17,10 +17,10 @@ public class ApiAnahtari
     public string Ad { get; set; } = string.Empty;
 
     // Listede anahtarı tanımak için ilk birkaç karakter (örn. "vk_3fA9b2")
-    [StringLength(12)]
+    [StringLength(12, ErrorMessage = "{0} en fazla {1} karakter olabilir.")]
     public string Onek { get; set; } = string.Empty;
 
-    [StringLength(64)]
+    [StringLength(64, ErrorMessage = "{0} en fazla {1} karakter olabilir.")]
     public string AnahtarOzeti { get; set; } = string.Empty;
 
     public DateTime OlusturmaTarihi { get; set; } = DateTime.Now;

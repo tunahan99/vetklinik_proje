@@ -11,7 +11,7 @@ public class AsiKaydi : IValidatableObject
     public EvcilHayvan? EvcilHayvan { get; set; }
 
     [Required(ErrorMessage = "Aşı adı zorunludur.")]
-    [StringLength(100)]
+    [StringLength(100, ErrorMessage = "{0} en fazla {1} karakter olabilir.")]
     [Display(Name = "Aşı Adı")]
     public string AsiAdi { get; set; } = string.Empty;
 
@@ -23,7 +23,7 @@ public class AsiKaydi : IValidatableObject
     [Display(Name = "Sonraki Doz Tarihi")]
     public DateOnly? SonrakiDozTarihi { get; set; }
 
-    [StringLength(500)]
+    [StringLength(500, ErrorMessage = "{0} en fazla {1} karakter olabilir.")]
     [Display(Name = "Notlar")]
     public string? Notlar { get; set; }
 

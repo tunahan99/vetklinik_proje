@@ -8,14 +8,14 @@ public class EvcilHayvan
     public int Id { get; set; }
 
     [Required(ErrorMessage = "Hayvanın adı zorunludur.")]
-    [StringLength(50)]
+    [StringLength(50, ErrorMessage = "{0} en fazla {1} karakter olabilir.")]
     [Display(Name = "Adı")]
     public string Ad { get; set; } = string.Empty;
 
     [Display(Name = "Türü")]
     public HayvanTuru Tur { get; set; }
 
-    [StringLength(50)]
+    [StringLength(50, ErrorMessage = "{0} en fazla {1} karakter olabilir.")]
     [Display(Name = "Irkı")]
     public string? Irk { get; set; }
 
@@ -27,7 +27,7 @@ public class EvcilHayvan
     [Display(Name = "Kilo (kg)")]
     public decimal Kilo { get; set; }
 
-    [StringLength(260)]
+    [StringLength(260, ErrorMessage = "{0} en fazla {1} karakter olabilir.")]
     [Display(Name = "Fotoğraf")]
     public string? FotografYolu { get; set; }
 

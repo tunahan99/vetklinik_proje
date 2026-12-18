@@ -7,17 +7,17 @@ public class Klinik : IValidatableObject
     public int Id { get; set; }
 
     [Required(ErrorMessage = "Klinik adı zorunludur.")]
-    [StringLength(100)]
+    [StringLength(100, ErrorMessage = "{0} en fazla {1} karakter olabilir.")]
     [Display(Name = "Klinik Adı")]
     public string Ad { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Adres zorunludur.")]
-    [StringLength(250)]
+    [StringLength(250, ErrorMessage = "{0} en fazla {1} karakter olabilir.")]
     [Display(Name = "Adres")]
     public string Adres { get; set; } = string.Empty;
 
     [Phone(ErrorMessage = "Geçerli bir telefon numarası giriniz.")]
-    [StringLength(20)]
+    [StringLength(20, ErrorMessage = "{0} en fazla {1} karakter olabilir.")]
     [Display(Name = "Telefon")]
     public string? Telefon { get; set; }
 
